@@ -9,10 +9,7 @@ class CoinIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _CoinPainter(),
-    );
+    return CustomPaint(size: Size.square(size), painter: _CoinPainter());
   }
 }
 

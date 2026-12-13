@@ -19,15 +19,13 @@ class TaskTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.narrow,
         ),
         child: Row(
           children: [
             _TaskCheckbox(isDone: task.isDone),
             const SizedBox(width: 14),
-            Expanded(
-              child: Text(task.title, style: AppTypography.cardTitle),
-            ),
+            Expanded(child: Text(task.title, style: AppTypography.cardTitle)),
             const SizedBox(width: AppSpacing.md),
             Text('+${task.rewardCoins}', style: AppTypography.reward),
             const SizedBox(width: AppSpacing.sm),

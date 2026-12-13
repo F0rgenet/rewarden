@@ -9,11 +9,7 @@ import '../../domain/task_fixture.dart';
 import 'task_tile.dart';
 
 class TasksPanel extends StatelessWidget {
-  const TasksPanel({
-    super.key,
-    required this.tasks,
-    required this.onToggle,
-  });
+  const TasksPanel({super.key, required this.tasks, required this.onToggle});
 
   final List<TaskFixture> tasks;
   final ValueChanged<int> onToggle;
@@ -42,18 +38,12 @@ class TasksPanel extends StatelessWidget {
           child: Column(
             children: [
               for (final (index, task) in tasks.indexed)
-                TaskTile(
-                  task: task,
-                  onTap: () => onToggle(index),
-                ),
+                TaskTile(task: task, onTap: () => onToggle(index)),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const PrimaryButton(
-          label: 'Добавить задачу',
-          icon: Icons.add_rounded,
-        ),
+        const PrimaryButton(label: 'Добавить задачу', icon: Icons.add_rounded),
       ],
     );
   }

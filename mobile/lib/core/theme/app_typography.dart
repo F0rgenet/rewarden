@@ -109,8 +109,8 @@ abstract final class AppTypography {
   );
 
   static TextTheme get textTheme => TextTheme(
-        bodyMedium: cardTitle,
-        bodySmall: caption,
-        titleLarge: sectionTitle,
-      );
+    bodyMedium: cardTitle,
+    bodySmall: caption,
+    titleLarge: sectionTitle,
+  );
 }

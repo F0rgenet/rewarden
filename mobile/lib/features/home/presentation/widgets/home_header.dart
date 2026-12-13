@@ -19,10 +19,7 @@ class HomeHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            'Привет,\n$userName!',
-            style: AppTypography.greeting,
-          ),
+          child: Text('Привет,\n$userName!', style: AppTypography.greeting),
         ),
         const SizedBox(width: 12),
         CoinBadge(amount: coinsBalance),

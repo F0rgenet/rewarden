@@ -15,10 +15,22 @@ class AppBottomNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   static const _items = [
-    (label: 'Главная', icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
-    (label: 'Магазин', icon: Icons.shopping_bag_outlined, activeIcon: Icons.shopping_bag),
+    (
+      label: 'Главная',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    (
+      label: 'Магазин',
+      icon: Icons.shopping_bag_outlined,
+      activeIcon: Icons.shopping_bag,
+    ),
     (label: 'Кошелёк', icon: Icons.wallet_outlined, activeIcon: Icons.wallet),
-    (label: 'Статистика', icon: Icons.bar_chart_rounded, activeIcon: Icons.bar_chart_rounded),
+    (
+      label: 'Статистика',
+      icon: Icons.bar_chart_rounded,
+      activeIcon: Icons.bar_chart_rounded,
+    ),
   ];
 
   @override
