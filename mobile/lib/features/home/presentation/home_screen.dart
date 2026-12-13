@@ -29,18 +29,26 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HomeHeader(userName: _stubUserName, coinsBalance: balance),
-              const DenBanner(),
-              const SizedBox(height: 8),
-              const StreakCard(
-                streakDays: _stubStreakDays,
-                lastActivityLabel: _stubLastActivity,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const DenBanner(),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: StreakCard(
+                      streakDays: _stubStreakDays,
+                      lastActivityLabel: _stubLastActivity,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.xl),
               TasksPanel(
                 tasks: tasks,
-                onToggle: (index) => ref
-                    .read(todayTasksProvider.notifier)
-                    .toggle(index),
+                onToggle: (index) =>
+                    ref.read(todayTasksProvider.notifier).toggle(index),
               ),
               const SizedBox(height: AppSpacing.xxl),
             ],
