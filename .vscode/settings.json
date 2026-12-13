@@ -1,0 +1,14 @@
+{
+  "dart.flutterSdkPath": "C:\\Users\\justp\\flutter",
+  "dart.debugExternalPackageLibraries": false,
+  "dart.debugSdkLibraries": false,
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "pubspec.yaml": "pubspec.lock, analysis_options.yaml, .metadata, dartdoc_options.yaml",
+    "*.g.dart": "*.dart"
+  },
+  "files.exclude": {
+    "**/.dart_tool": true,
+    "**/build": true
+  }
+}
