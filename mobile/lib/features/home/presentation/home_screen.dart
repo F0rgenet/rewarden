@@ -1,0 +1,52 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_spacing.dart';
+import '../../wallet/presentation/controllers/balance_controller.dart';
+import 'controllers/today_tasks_controller.dart';
+import 'widgets/den_banner.dart';
+import 'widgets/home_header.dart';
+import 'widgets/streak_card.dart';
+import 'widgets/tasks_panel.dart';
+
+const _stubUserName = 'Павел';
+const _stubStreakDays = 7;
+const _stubLastActivity = 'Вчера';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tasks = ref.watch(todayTasksProvider);
+    final balance = ref.watch(coinsBalanceProvider);
+
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HomeHeader(userName: _stubUserName, coinsBalance: balance),
+              const DenBanner(),
+              const SizedBox(height: 8),
+              const StreakCard(
+                streakDays: _stubStreakDays,
+                lastActivityLabel: _stubLastActivity,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              TasksPanel(
+                tasks: tasks,
+                onToggle: (index) => ref
+                    .read(todayTasksProvider.notifier)
+                    .toggle(index),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
