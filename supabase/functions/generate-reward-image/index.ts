@@ -57,6 +57,12 @@ async function resolveImageBytes(payload: unknown): Promise<Uint8Array> {
   throw new Error('No image data in provider response');
 }
 
+class PolzaBalanceError extends Error {
+  constructor() {
+    super('Polza.ai balance is empty — top up at polza.ai');
+  }
+}
+
 async function generateImage(prompt: string): Promise<Uint8Array> {
   const attempt = async (model: string) => {
     const response = await fetch('https://polza.ai/api/v2/images/generations', {
@@ -76,6 +82,9 @@ async function generateImage(prompt: string): Promise<Uint8Array> {
     });
     if (!response.ok) {
       const text = await response.text();
+      if (response.status === 402 || text.includes('INSUFFICIENT_BALANCE')) {
+        throw new PolzaBalanceError();
+      }
       throw new Error(`Polza ${model} ${response.status}: ${text.slice(0, 300)}`);
     }
     const payload = await response.json();
@@ -85,6 +94,9 @@ async function generateImage(prompt: string): Promise<Uint8Array> {
   try {
     return await attempt(POLZA_IMAGE_MODEL);
   } catch (primaryError) {
+    if (primaryError instanceof PolzaBalanceError) {
+      throw primaryError;
+    }
     console.error(primaryError);
     return await attempt(POLZA_FALLBACK_MODEL);
   }

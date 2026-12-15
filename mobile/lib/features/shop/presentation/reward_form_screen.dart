@@ -123,8 +123,11 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
         _generating = false;
       });
     } catch (error) {
+      final text = error.toString();
       showAppSnackBar(
-        'Не получилось сгенерировать — попробуй ещё раз',
+        text.contains('balance')
+            ? 'На Polza.ai закончился баланс — пополни его на polza.ai'
+            : 'Не получилось сгенерировать — попробуй ещё раз',
         error: true,
       );
       if (mounted) {
