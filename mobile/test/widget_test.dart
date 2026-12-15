@@ -50,6 +50,12 @@ class FakeWalletRepository implements WalletRepository {
   Future<void> convert({required int coinsAmount}) async {}
 
   @override
+  Future<void> convertRubles({required double rubAmount}) async {}
+
+  @override
+  Future<void> cancelExpense({required String transactionId}) async {}
+
+  @override
   Future<void> addExpense({
     required String title,
     required double amount,
@@ -77,6 +83,9 @@ class FakeRewardsRepository implements RewardsRepository {
 
   @override
   Future<int> purchase(String rewardId) => throw UnimplementedError();
+
+  @override
+  Future<String?> signedUrl(Reward reward) => Future.value(null);
 }
 
 Widget _scope({required Widget child, required List<Reward> rewards}) {

@@ -77,21 +77,55 @@ class RewardCard extends ConsumerWidget {
                 ),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(category.icon, size: 56, color: category.accent),
-                  Positioned(
-                    top: AppSpacing.sm,
-                    right: AppSpacing.sm,
-                    child: Icon(
-                      Icons.star_rounded,
-                      size: 14,
-                      color: AppColors.gold.withValues(alpha: 0.8),
+              child: reward.imageUrl != null
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          child: Image.asset(
+                            'assets/images/reward_card_bg.jpg',
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: Image.network(
+                            reward.imageUrl!,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                            loadingBuilder: (context, child, progress) =>
+                                progress == null
+                                ? child
+                                : const Center(
+                                    child: SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: AppColors.gold,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(category.icon, size: 56, color: category.accent),
+                        Positioned(
+                          top: AppSpacing.sm,
+                          right: AppSpacing.sm,
+                          child: Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: AppColors.gold.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),

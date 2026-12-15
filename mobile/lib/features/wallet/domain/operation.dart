@@ -8,7 +8,8 @@ enum OperationType {
   taskRewardReversal('task_reward_reversal'),
   rewardPurchase('reward_purchase'),
   conversion('conversion'),
-  expense('expense');
+  expense('expense'),
+  expenseRefund('expense_refund');
 
   const OperationType(this.dbName);
 

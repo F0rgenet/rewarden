@@ -41,7 +41,7 @@ final class StatsPeriodDaysProvider
   }
 }
 
-String _$statsPeriodDaysHash() => r'b818c0d74030c6eb9b262def9feaaf89a9650b6e';
+String _$statsPeriodDaysHash() => r'71dfb8f995428d956902806330064d0e4ea7ff27';
 
 abstract class _$StatsPeriodDays extends $Notifier<int> {
   int build();

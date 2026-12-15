@@ -15,6 +15,8 @@ import '../../settings/presentation/controllers/profile_controller.dart';
 import '../data/wallet_repository.dart';
 import 'controllers/wallet_controller.dart';
 
+enum ConvertDirection { coinsToRub, rubToCoins }
+
 class ConvertCoinsScreen extends ConsumerStatefulWidget {
   const ConvertCoinsScreen({super.key});
 
@@ -23,12 +25,19 @@ class ConvertCoinsScreen extends ConsumerStatefulWidget {
 }
 
 class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
+  ConvertDirection _direction = ConvertDirection.coinsToRub;
   int _coins = 0;
+  double _rub = 0;
   bool _loading = false;
   String? _error;
 
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
   Future<void> _submit() async {
-    if (_loading || _coins <= 0) {
+    if (_loading) {
       return;
     }
     setState(() {
@@ -36,7 +45,12 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
       _loading = true;
     });
     try {
-      await ref.read(walletRepositoryProvider).convert(coinsAmount: _coins);
+      final repository = ref.read(walletRepositoryProvider);
+      if (_direction == ConvertDirection.coinsToRub) {
+        await repository.convert(coinsAmount: _coins);
+      } else {
+        await repository.convertRubles(rubAmount: _rub);
+      }
       ref.invalidate(walletProvider);
       ref.invalidate(operationsProvider);
       if (!mounted) {
@@ -46,7 +60,9 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
         SnackBar(
           backgroundColor: AppColors.successDeep,
           content: Text(
-            'Обменяно ${formatCoins(_coins)} монет!',
+            _direction == ConvertDirection.coinsToRub
+                ? 'Обменяно ${formatCoins(_coins)} монет!'
+                : 'Обменяно ${_rub.toStringAsFixed(0)} \u20BD!',
             style: AppTypography.fieldValue,
           ),
         ),
@@ -54,8 +70,11 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
       context.pop();
     } catch (error) {
       String message = 'Конвертация не прошла — проверь соединение';
-      if (error.toString().toLowerCase().contains('insufficient')) {
+      final text = error.toString().toLowerCase();
+      if (text.contains('insufficient coins')) {
         message = 'Не хватает монет';
+      } else if (text.contains('insufficient money')) {
+        message = 'Не хватает рублей — отрицательный баланс обмену не подлежит';
       }
       setState(() {
         _error = message;
@@ -70,12 +89,22 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
     final rate = ref.watch(coinsPerRubleProvider);
     final rateValue = rate.asData?.value ?? 10;
     final coinsBalance = wallet.asData?.value.coinsBalance ?? 0;
+    final moneyBalance = wallet.asData?.value.moneyBalance ?? 0;
+    final isCoinsToRub = _direction == ConvertDirection.coinsToRub;
 
     return ScreenScaffold(
       title: 'Конвертация',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _DirectionToggle(
+            selected: _direction,
+            onSelect: (direction) => setState(() {
+              _direction = direction;
+              _error = null;
+            }),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Container(
             padding: const EdgeInsets.all(AppSpacing.xl),
             decoration: BoxDecoration(
@@ -84,15 +113,25 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
             ),
             child: Column(
               children: [
-                const CoinIcon(size: 40),
+                isCoinsToRub
+                    ? const CoinIcon(size: 40)
+                    : const Icon(
+                        Icons.currency_ruble_rounded,
+                        size: 40,
+                        color: AppColors.success,
+                      ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  '${formatCoins(coinsBalance)} монет',
+                  isCoinsToRub
+                      ? '${formatCoins(coinsBalance)} монет'
+                      : '${moneyBalance.toStringAsFixed(0)} \u20BD',
                   style: AppTypography.screenTitle.copyWith(fontSize: 22),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'доступно для конвертации',
+                Text(
+                  isCoinsToRub
+                      ? 'доступно для конвертации'
+                      : 'доступно для обмена (минус не конвертируется)',
                   style: AppTypography.caption,
                 ),
               ],
@@ -100,11 +139,18 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
           ),
           const SizedBox(height: AppSpacing.xl),
           AppTextField(
-            label: 'Сколько монет обменять',
+            label: isCoinsToRub
+                ? 'Сколько монет обменять'
+                : 'Сколько рублей обменять',
             hint: '0',
             keyboardType: TextInputType.number,
-            onChanged: (value) =>
-                setState(() => _coins = int.tryParse(value) ?? 0),
+            onChanged: (value) => setState(() {
+              if (isCoinsToRub) {
+                _coins = int.tryParse(value) ?? 0;
+              } else {
+                _rub = double.tryParse(value.replaceAll(',', '.')) ?? 0;
+              }
+            }),
           ),
           const SizedBox(height: AppSpacing.lg),
           Container(
@@ -116,35 +162,21 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Ты получишь',
-                            style: AppTypography.fieldLabel,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            '\u2248 ${_coins ~/ rateValue} \u20BD',
-                            style: AppTypography.screenTitle.copyWith(
-                              color: AppColors.success,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '$rateValue монет = 1 \u20BD',
-                      style: AppTypography.caption,
-                    ),
-                  ],
+                const Text('Ты получишь', style: AppTypography.fieldLabel),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  isCoinsToRub
+                      ? '\u2248 ${_coins ~/ rateValue} \u20BD'
+                      : '\u2248 ${(_rub * rateValue).toStringAsFixed(0)} монет',
+                  style: AppTypography.screenTitle.copyWith(
+                    color: AppColors.success,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Останется ${formatCoins((coinsBalance - _coins).clamp(0, coinsBalance))} монет',
+                  isCoinsToRub
+                      ? 'Останется ${formatCoins((coinsBalance - _coins).clamp(0, coinsBalance))} монет'
+                      : 'Останется ${(moneyBalance - _rub).toStringAsFixed(2)} \u20BD',
                   style: AppTypography.caption,
                 ),
               ],
@@ -159,10 +191,66 @@ class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
           ],
           const Spacer(),
           PrimaryButton(
-            label: _loading ? 'Обмениваем…' : 'Конвертировать',
-            onPressed: _coins > 0 && !_loading ? _submit : null,
+            label: _loading
+                ? 'Обмениваем…'
+                : isCoinsToRub
+                ? 'Конвертировать'
+                : 'Обменять на монеты',
+            onPressed: !_loading && (isCoinsToRub ? _coins > 0 : _rub > 0)
+                ? _submit
+                : null,
           ),
           const SizedBox(height: AppSpacing.xl),
+        ],
+      ),
+    );
+  }
+}
+
+class _DirectionToggle extends StatelessWidget {
+  const _DirectionToggle({required this.selected, required this.onSelect});
+
+  final ConvertDirection selected;
+  final ValueChanged<ConvertDirection> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        children: [
+          for (final direction in ConvertDirection.values)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onSelect(direction),
+                child: Container(
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: direction == selected
+                        ? (direction == ConvertDirection.coinsToRub
+                              ? AppColors.purpleGradient
+                              : AppColors.primaryGradient)
+                        : null,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    direction == ConvertDirection.coinsToRub
+                        ? 'Монеты → \u20BD'
+                        : '\u20BD → Монеты',
+                    style: AppTypography.fieldValue.copyWith(
+                      color: direction == selected
+                          ? AppColors.onPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -24,7 +24,26 @@ class RewardsRepository {
         .select()
         .eq('is_archived', false)
         .order('created_at', ascending: true);
-    return rows.map(Reward.fromJson).toList();
+    final rewards = rows.map(Reward.fromJson).toList();
+    for (var i = 0; i < rewards.length; i++) {
+      rewards[i] = rewards[i].copyWith(imageUrl: await signedUrl(rewards[i]));
+    }
+    return rewards;
+  }
+
+  /// Бакет приватный — отдаём временный подписанный URL на час.
+  Future<String?> signedUrl(Reward reward) async {
+    final path = reward.imagePath;
+    if (path == null || path.isEmpty) {
+      return null;
+    }
+    try {
+      return await _client.storage
+          .from('reward-images')
+          .createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<Reward> create({

@@ -30,6 +30,8 @@ abstract class Reward with _$Reward {
     required int priceCoins,
     String? imagePath,
     String? generationStatus,
+    // Временный подписанный URL из Storage; в БД не сохраняется.
+    @JsonKey(includeFromJson: false, includeToJson: false) String? imageUrl,
   }) = _Reward;
 
   factory Reward.fromJson(Map<String, dynamic> json) {

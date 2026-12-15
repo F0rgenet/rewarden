@@ -36,7 +36,7 @@ final class TodayTasksProvider
   TodayTasks create() => TodayTasks();
 }
 
-String _$todayTasksHash() => r'136b646e77446ec3f18781cc91b6664ce4e68203';
+String _$todayTasksHash() => r'a8b7719cfad51b863d936e9d51199cd6e897a865';
 
 /// Задачи, развёрнутые на сегодня, с признаком выполнения.
 

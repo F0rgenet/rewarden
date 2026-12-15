@@ -42,6 +42,29 @@ class WalletRepository {
     );
   }
 
+  /// Возвращает деньги за расход обратно в баланс.
+  Future<void> cancelExpense({required String transactionId}) async {
+    await _client.rpc(
+      'cancel_expense',
+      params: {
+        'p_transaction_id': transactionId,
+        'p_idempotency_key': const Uuid().v4(),
+      },
+    );
+  }
+
+  /// Обратная конвертация: рубли -> монеты по серверному курсу.
+  /// Отрицательный денежный баланс конвертации не подлежит.
+  Future<void> convertRubles({required double rubAmount}) async {
+    await _client.rpc(
+      'convert_rubles',
+      params: {
+        'p_rub_amount': rubAmount,
+        'p_idempotency_key': const Uuid().v4(),
+      },
+    );
+  }
+
   Future<void> addExpense({
     required String title,
     required double amount,

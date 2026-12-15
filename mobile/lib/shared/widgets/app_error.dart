@@ -5,7 +5,12 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
 class AppError extends StatelessWidget {
-  const AppError(this.error, {super.key, this.onRetry, this.showDetails = false});
+  const AppError(
+    this.error, {
+    super.key,
+    this.onRetry,
+    this.showDetails = false,
+  });
 
   final Object error;
   final VoidCallback? onRetry;

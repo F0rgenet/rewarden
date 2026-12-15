@@ -40,7 +40,7 @@ class TodayTasks extends _$TodayTasks {
       await ref.read(tasksRepositoryProvider).complete(entry.task.id, date);
     }
 
-    ref.invalidate(todayTasksProvider);
+    ref.invalidateSelf();
   }
 }
 
