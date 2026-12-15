@@ -10,46 +10,44 @@ class ShopBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 124,
-      decoration: BoxDecoration(
-        gradient: AppColors.bannerGradient,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            right: AppSpacing.xl,
-            bottom: 0,
-            child: Image.asset(
-              'assets/images/den_main.png',
-              height: 118,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: SizedBox(
+        height: 124,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/illustrations/shop_banner.jpg',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                filterQuality: FilterQuality.medium,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, 150, 0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Порадуй себя!',
-                  style: AppTypography.screenTitle.copyWith(fontSize: 22),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Копи монеты\nна крутые награды',
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.textPrimary.withValues(alpha: 0.85),
+            Container(
+              height: 124,
+              padding: const EdgeInsets.only(left: AppSpacing.xl),
+              alignment: Alignment.centerLeft,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Порадуй себя!',
+                    style: AppTypography.screenTitle.copyWith(fontSize: 22),
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Копи монеты на крутые награды',
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.textPrimary.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

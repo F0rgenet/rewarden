@@ -62,6 +62,7 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
   Widget build(BuildContext context) {
     return ScreenScaffold(
       title: 'Вход',
+      showBackButton: false,
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -22,7 +22,6 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
-    final rate = ref.watch(coinsPerRubleProvider);
 
     return ScreenScaffold(
       title: 'Настройки',
@@ -61,15 +60,21 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.schedule_rounded,
                   iconColor: AppColors.secondary,
                   title: 'Часовой пояс',
-                  value: profile.asData?.value.timezone ?? '—',
-                  onTap: () {},
-                ),
-                SettingRow(
-                  icon: Icons.currency_exchange_rounded,
-                  iconColor: AppColors.gold,
-                  title: 'Курс конвертации',
-                  value: '${rate.asData?.value ?? 10} монет = 1 \u20BD',
-                  onTap: () {},
+                  value: profile.asData?.value.timezone ?? 'Europe/Moscow',
+                  onTap: profile.asData == null
+                      ? null
+                      : () => showAppSheet(
+                          context: context,
+                          builder: (_) => _TimezoneSheet(
+                            current: profile.asData!.value.timezone,
+                            onSelect: (timezone) async {
+                              await ref
+                                  .read(profileRepositoryProvider)
+                                  .update(timezone: timezone);
+                              ref.invalidate(profileProvider);
+                            },
+                          ),
+                        ),
                 ),
                 if (profile.asData != null)
                   SettingRow(
@@ -213,7 +218,7 @@ class _ProfileCard extends StatelessWidget {
             children: [
               ClipOval(
                 child: Image.asset(
-                  'assets/images/den_main.png',
+                  'assets/images/den_avatar.jpg',
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,
@@ -234,6 +239,65 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TimezoneSheet extends StatelessWidget {
+  const _TimezoneSheet({required this.current, required this.onSelect});
+
+  final String current;
+  final Future<void> Function(String timezone) onSelect;
+
+  static const _zones = [
+    'UTC',
+    'Europe/Kaliningrad',
+    'Europe/Moscow',
+    'Europe/Samara',
+    'Asia/Yekaterinburg',
+    'Asia/Omsk',
+    'Asia/Novosibirsk',
+    'Asia/Krasnoyarsk',
+    'Asia/Irkutsk',
+    'Asia/Yakutsk',
+    'Asia/Vladivostok',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: ListView.builder(
+        shrinkWrap: true,
+        itemCount: _zones.length,
+        itemBuilder: (context, index) {
+          final zone = _zones[index];
+          final selected = zone == current;
+          return ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            visualDensity: VisualDensity.compact,
+            title: Text(
+              zone,
+              style: AppTypography.fieldValue.copyWith(
+                color: selected ? AppColors.primary : AppColors.textPrimary,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+            trailing: selected
+                ? const Icon(
+                    Icons.check_rounded,
+                    size: 20,
+                    color: AppColors.primary,
+                  )
+                : null,
+            onTap: () async {
+              Navigator.of(context).pop();
+              await onSelect(zone);
+            },
+          );
+        },
       ),
     );
   }

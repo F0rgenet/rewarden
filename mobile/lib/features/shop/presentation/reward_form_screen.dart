@@ -25,6 +25,7 @@ class RewardFormScreen extends ConsumerStatefulWidget {
 class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _priceController = TextEditingController(text: '100');
 
   RewardCategory _category = RewardCategory.drinks;
   int _price = 100;
@@ -35,6 +36,7 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    _priceController.dispose();
     super.dispose();
   }
 
@@ -128,9 +130,29 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
             const SizedBox(height: AppSpacing.xl),
             const Text('Стоимость', style: AppTypography.fieldLabel),
             const SizedBox(height: AppSpacing.md),
-            _PriceStepper(
-              value: _price,
-              onChanged: (value) => setState(() => _price = value),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    label: '',
+                    hint: '100',
+                    controller: _priceController,
+                    keyboardType: TextInputType.number,
+                    suffix: const Padding(
+                      padding: EdgeInsets.only(right: AppSpacing.lg),
+                      child: CoinIcon(size: 18),
+                    ),
+                    onChanged: (value) =>
+                        setState(() => _price = int.tryParse(value) ?? 0),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                _PriceStepper(
+                  value: _price,
+                  onChanged: (value) => setState(() => _price = value),
+                ),
+              ],
             ),
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.md),
@@ -177,6 +199,7 @@ class _CardPreview extends StatelessWidget {
     return SizedBox(
       height: 260,
       child: RewardCard(
+        showBuyAction: false,
         reward: Reward(
           id: 'preview',
           title: title,
@@ -253,11 +276,8 @@ class _PriceStepper extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text('$value', style: AppTypography.screenTitle),
-          const SizedBox(width: AppSpacing.sm),
-          const CoinIcon(size: 22),
-          const Spacer(),
           _RoundStep(
             icon: Icons.remove_rounded,
             onTap: value > 10 ? () => onChanged(value - 10) : null,

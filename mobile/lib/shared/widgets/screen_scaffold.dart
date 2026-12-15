@@ -11,11 +11,13 @@ class ScreenScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.action,
+    this.showBackButton = true,
   });
 
   final String title;
   final Widget child;
   final Widget? action;
+  final bool showBackButton;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class ScreenScaffold extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const _BackButton(),
+                  if (showBackButton) const _BackButton(),
                   Expanded(
                     child: Center(
                       child: Text(title, style: AppTypography.appBarTitle),

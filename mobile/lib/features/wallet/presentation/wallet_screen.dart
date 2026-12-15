@@ -8,7 +8,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/coin_formatter.dart';
 import '../../../shared/widgets/app_error.dart';
-import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
 import '../../settings/presentation/controllers/profile_controller.dart';
@@ -177,8 +176,6 @@ class _ConvertButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const CoinIcon(size: 20),
-                const SizedBox(width: AppSpacing.sm),
                 Text('Конвертировать монеты', style: AppTypography.button),
                 const SizedBox(width: AppSpacing.sm),
                 const Icon(

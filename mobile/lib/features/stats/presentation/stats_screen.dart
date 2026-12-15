@@ -48,81 +48,105 @@ class StatsScreen extends ConsumerWidget {
                     child: CircularProgressIndicator(color: AppColors.primary),
                   ),
                 ),
-                error: (error, stackTrace) => AppError(error),
-                data: (data) => Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: StatCard(
-                            icon: Icons.check_circle_rounded,
-                            iconColor: AppColors.success,
-                            value: '${data.totalCompleted}',
-                            caption: 'выполнено',
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: StatCard(
-                            icon: Icons.monetization_on_rounded,
-                            iconColor: AppColors.gold,
-                            value: formatCoins(data.earnedCoins),
-                            caption: 'заработано',
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: StatCard(
-                            icon: Icons.shopping_bag_rounded,
-                            iconColor: AppColors.secondary,
-                            value: formatCoins(data.spentCoins),
-                            caption: 'потрачено',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: StatCard(
-                            icon: Icons.local_fire_department_rounded,
-                            iconColor: AppColors.primary,
-                            value: '${streak.asData?.value.currentStreak ?? 0}',
-                            caption: 'серия дней',
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: StatCard(
-                            icon: Icons.emoji_events_rounded,
-                            iconColor: AppColors.gold,
-                            value: '${streak.asData?.value.longestStreak ?? 0}',
-                            caption: 'рекорд',
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        const Expanded(child: SizedBox()),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _ChartCard(
-                      title: 'Выполненные задачи',
-                      child: Column(
+                error: (error, stackTrace) =>
+                    AppError(error, showDetails: true),
+                data: (data) =>
+                    data.totalCompleted == 0 &&
+                        data.earnedCoins == 0 &&
+                        data.spentCoins == 0
+                    ? Column(
                         children: [
-                          WeeklyBarsChart(bars: _bars(data, periodDays)),
-                          const SizedBox(height: AppSpacing.sm),
-                          BarLabels(labels: _barLabels(data, periodDays)),
+                          const SizedBox(height: AppSpacing.xxl),
+                          const Center(
+                            child: Text(
+                              'Статистика появится после\nпервой выполненной задачи',
+                              style: AppTypography.stubCaption,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xxl),
+                          _ChartCard(
+                            title: 'Категории задач',
+                            child: CategoryDonut(segments: _donut(data)),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: StatCard(
+                                  icon: Icons.check_circle_rounded,
+                                  iconColor: AppColors.success,
+                                  value: '${data.totalCompleted}',
+                                  caption: 'выполнено',
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: StatCard(
+                                  icon: Icons.monetization_on_rounded,
+                                  iconColor: AppColors.gold,
+                                  value: formatCoins(data.earnedCoins),
+                                  caption: 'заработано',
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: StatCard(
+                                  icon: Icons.shopping_bag_rounded,
+                                  iconColor: AppColors.secondary,
+                                  value: formatCoins(data.spentCoins),
+                                  caption: 'потрачено',
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: StatCard(
+                                  icon: Icons.local_fire_department_rounded,
+                                  iconColor: AppColors.primary,
+                                  value:
+                                      '${streak.asData?.value.currentStreak ?? 0}',
+                                  caption: 'серия дней',
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: StatCard(
+                                  icon: Icons.emoji_events_rounded,
+                                  iconColor: AppColors.gold,
+                                  value:
+                                      '${streak.asData?.value.longestStreak ?? 0}',
+                                  caption: 'рекорд',
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              const Expanded(child: SizedBox()),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _ChartCard(
+                            title: 'Выполненные задачи',
+                            child: Column(
+                              children: [
+                                WeeklyBarsChart(bars: _bars(data, periodDays)),
+                                const SizedBox(height: AppSpacing.sm),
+                                BarLabels(labels: _barLabels(data, periodDays)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _ChartCard(
+                            title: 'Категории задач',
+                            child: CategoryDonut(segments: _donut(data)),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _ChartCard(
-                      title: 'Категории задач',
-                      child: CategoryDonut(segments: _donut(data)),
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: AppSpacing.xxl),
             ],

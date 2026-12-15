@@ -42,9 +42,14 @@ extension RewardCategoryView on RewardCategory {
 }
 
 class RewardCard extends ConsumerWidget {
-  const RewardCard({super.key, required this.reward});
+  const RewardCard({
+    super.key,
+    required this.reward,
+    this.showBuyAction = true,
+  });
 
   final Reward reward;
+  final bool showBuyAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -114,7 +119,7 @@ class RewardCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _BuyButton(reward: reward),
+          if (showBuyAction) _BuyButton(reward: reward),
         ],
       ),
     );

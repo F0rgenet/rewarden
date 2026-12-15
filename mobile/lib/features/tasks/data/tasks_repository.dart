@@ -48,6 +48,7 @@ class TasksRepository {
   }) async {
     final row = await _tasks
         .insert({
+          'user_id': _client.auth.currentUser!.id,
           'title': title,
           if (description != null && description.isNotEmpty)
             'description': description,

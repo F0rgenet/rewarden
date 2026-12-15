@@ -35,6 +35,7 @@ class RewardsRepository {
   }) async {
     final row = await _rewards
         .insert({
+          'user_id': _client.auth.currentUser!.id,
           'title': title,
           if (description != null && description.isNotEmpty)
             'description': description,

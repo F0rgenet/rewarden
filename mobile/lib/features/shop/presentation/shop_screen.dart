@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/coin_formatter.dart';
 import '../../../shared/widgets/app_error.dart';
+import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/coin_icon.dart';
 import '../../wallet/presentation/controllers/wallet_controller.dart';
 import 'controllers/rewards_controller.dart';
@@ -43,10 +44,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                 children: [
                   const Text('Магазин', style: AppTypography.screenTitle),
                   const Spacer(),
-                  _BalancePill(
-                    amount: wallet.asData?.value.coinsBalance ?? 0,
-                    onAddTap: () => context.push('/rewards/new'),
-                  ),
+                  _BalancePill(amount: wallet.asData?.value.coinsBalance ?? 0),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -55,6 +53,12 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
               CategoryFilterChips(
                 selected: _filter,
                 onSelect: (category) => setState(() => _filter = category),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(
+                label: 'Создать награду',
+                icon: Icons.add_rounded,
+                onPressed: () => context.push('/rewards/new'),
               ),
               const SizedBox(height: AppSpacing.lg),
               rewards.when(
@@ -98,15 +102,17 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
 }
 
 class _BalancePill extends StatelessWidget {
-  const _BalancePill({required this.amount, required this.onAddTap});
+  const _BalancePill({required this.amount});
 
   final int amount;
-  final VoidCallback onAddTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 7, AppSpacing.xs, 7),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -117,23 +123,6 @@ class _BalancePill extends StatelessWidget {
           const CoinIcon(size: 20),
           const SizedBox(width: AppSpacing.sm),
           Text(formatCoins(amount), style: AppTypography.balance),
-          const SizedBox(width: AppSpacing.sm),
-          GestureDetector(
-            onTap: onAddTap,
-            child: Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 18,
-                color: AppColors.onPrimary,
-              ),
-            ),
-          ),
         ],
       ),
     );
