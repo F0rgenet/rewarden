@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../wallet/presentation/controllers/balance_controller.dart';
-import 'controllers/today_tasks_controller.dart';
+import '../../tasks/presentation/controllers/today_tasks_controller.dart';
 import 'widgets/den_banner.dart';
 import 'widgets/home_header.dart';
 import 'widgets/streak_card.dart';
+import 'widgets/streak_sheet.dart';
 import 'widgets/tasks_panel.dart';
 
 const _stubUserName = 'Павел';
@@ -40,6 +41,10 @@ class HomeScreen extends ConsumerWidget {
                     child: StreakCard(
                       streakDays: _stubStreakDays,
                       lastActivityLabel: _stubLastActivity,
+                      onTap: () => showStreakCelebrationSheet(
+                        context: context,
+                        streakDays: _stubStreakDays,
+                      ),
                     ),
                   ),
                 ],

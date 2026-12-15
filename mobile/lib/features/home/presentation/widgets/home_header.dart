@@ -1,7 +1,10 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../shared/widgets/coin_badge.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/coin_badge.dart';
+import '../../../../shared/widgets/screen_scaffold.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
@@ -21,8 +24,13 @@ class HomeHeader extends StatelessWidget {
         Expanded(
           child: Text('Привет,\n$userName!', style: AppTypography.greeting),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         CoinBadge(amount: coinsBalance),
+        const SizedBox(width: AppSpacing.sm),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: GearButton(onTap: () => context.push('/settings')),
+        ),
       ],
     );
   }

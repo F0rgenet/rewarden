@@ -4,18 +4,24 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/coin_icon.dart';
-import '../../domain/task_fixture.dart';
+import '../../../tasks/domain/task_fixture.dart';
 
 class TaskTile extends StatelessWidget {
-  const TaskTile({super.key, required this.task, required this.onTap});
+  const TaskTile({
+    super.key,
+    required this.task,
+    required this.onToggle,
+    required this.onOpen,
+  });
 
   final TaskFixture task;
-  final VoidCallback onTap;
+  final VoidCallback onToggle;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
+      onTap: onOpen,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
@@ -23,7 +29,10 @@ class TaskTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _TaskCheckbox(isDone: task.isDone),
+            GestureDetector(
+              onTap: onToggle,
+              child: _TaskCheckbox(isDone: task.isDone),
+            ),
             const SizedBox(width: 14),
             Expanded(child: Text(task.title, style: AppTypography.cardTitle)),
             const SizedBox(width: AppSpacing.md),

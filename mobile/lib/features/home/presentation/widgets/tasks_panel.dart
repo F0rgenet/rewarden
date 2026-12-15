@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -5,7 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/primary_button.dart';
-import '../../domain/task_fixture.dart';
+import '../../../tasks/domain/task_fixture.dart';
 import 'task_tile.dart';
 
 class TasksPanel extends StatelessWidget {
@@ -38,12 +39,20 @@ class TasksPanel extends StatelessWidget {
           child: Column(
             children: [
               for (final (index, task) in tasks.indexed)
-                TaskTile(task: task, onTap: () => onToggle(index)),
+                TaskTile(
+                  task: task,
+                  onToggle: () => onToggle(index),
+                  onOpen: () => context.push('/tasks/edit', extra: task),
+                ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const PrimaryButton(label: 'Добавить задачу', icon: Icons.add_rounded),
+        PrimaryButton(
+          label: 'Добавить задачу',
+          icon: Icons.add_rounded,
+          onPressed: () => context.push('/tasks/new'),
+        ),
       ],
     );
   }

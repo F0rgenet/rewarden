@@ -41,7 +41,7 @@ final class TodayTasksProvider
   }
 }
 
-String _$todayTasksHash() => r'5fdccc0016cea6272fd673c92a9c219e3b329c3f';
+String _$todayTasksHash() => r'33632de9c3b20ba958beccf4c8b937051522d196';
 
 abstract class _$TodayTasks extends $Notifier<List<TaskFixture>> {
   List<TaskFixture> build();
