@@ -6,6 +6,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_sheet.dart';
+import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
 import 'widgets/setting_row.dart';
@@ -28,7 +29,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _ProfileCard(name: 'Павел', onTap: () {}),
+            _ProfileCard(
+              name: 'Павел',
+              onTap: () => showAppSheet(
+                context: context,
+                builder: (_) => const _ProfileSheet(name: 'Павел'),
+              ),
+            ),
             const SizedBox(height: AppSpacing.xl),
             _RowsContainer(
               children: [
@@ -198,6 +205,45 @@ class _ProfileCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ProfileSheet extends StatefulWidget {
+  const _ProfileSheet({required this.name});
+
+  final String name;
+
+  @override
+  State<_ProfileSheet> createState() => _ProfileSheetState();
+}
+
+class _ProfileSheetState extends State<_ProfileSheet> {
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.name,
+  );
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('Имя пользователя', style: AppTypography.subsectionTitle),
+        const SizedBox(height: AppSpacing.lg),
+        AppTextField(controller: _nameController, hint: 'Павел'),
+        const SizedBox(height: AppSpacing.xl),
+        PrimaryButton(
+          label: 'Сохранить',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
     );
   }
 }
