@@ -131,158 +131,148 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
   Widget build(BuildContext context) {
     return ScreenScaffold(
       title: 'Новая награда',
-      child: _created == null ? _buildForm() : _buildCreated(),
-    );
-  }
-
-  Widget _buildForm() {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Text(
-              'Картинка для награды будет сгенерирована автоматически',
-              style: AppTypography.caption,
-            ),
-          ),
-          AppTextField(
-            label: 'Название награды',
-            hint: 'Наушники',
-            controller: _titleController,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          AppTextField(
-            label: 'Описание (необязательно)',
-            hint: 'Например, «проводные, с шумоподавлением»',
-            controller: _descriptionController,
-            maxLines: 2,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const Text('Категория', style: AppTypography.fieldLabel),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final category in RewardCategory.values)
-                _CategoryOption(
-                  category: category,
-                  selected: category == _category,
-                  onTap: () => setState(() => _category = category),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const Text('Стоимость', style: AppTypography.fieldLabel),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: AppTextField(
-                  hint: '100',
-                  controller: _priceController,
-                  keyboardType: TextInputType.number,
-                  onChanged: (value) =>
-                      setState(() => _price = int.tryParse(value) ?? 0),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              _PriceStepper(
-                value: _price,
-                onChanged: (value) {
-                  setState(() => _price = value);
-                  _priceController.text = '$value';
-                },
-              ),
-            ],
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              _error!,
-              style: AppTypography.caption.copyWith(color: AppColors.error),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          // Превью карточки как она появится в магазине
-          _CardPreview(
-            title: _titleController.text.trim().isEmpty
-                ? 'Название'
-                : _titleController.text.trim(),
-            price: _price,
-            category: _category,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            label: _saving ? 'Сохраняем…' : 'Добавить награду',
-            onPressed: _save,
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCreated() {
-    final reward = _created!.copyWith(imageUrl: _imageUrl);
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Text(
-              'Награда создана!',
-              style: AppTypography.screenTitle.copyWith(fontSize: 22),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          SizedBox(height: 260, child: RewardCard(reward: reward)),
-          const SizedBox(height: AppSpacing.lg),
-          const Center(
-            child: Text(
-              'Сгенерируй картинку — предмет появится на градиентной карточке',
-              style: AppTypography.caption,
-              textAlign: TextAlign.center,
-            ),
-          ),
-          if (_generateError != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Center(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.sm),
               child: Text(
-                _generateError!,
+                'Картинка для награды будет сгенерирована автоматически',
+                style: AppTypography.caption,
+              ),
+            ),
+            AppTextField(
+              label: 'Название награды',
+              hint: 'Наушники',
+              controller: _titleController,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            AppTextField(
+              label: 'Описание (необязательно)',
+              hint: 'Например, «проводные, с шумоподавлением»',
+              controller: _descriptionController,
+              maxLines: 2,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            const Text('Категория', style: AppTypography.fieldLabel),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final category in RewardCategory.values)
+                  _CategoryOption(
+                    category: category,
+                    selected: category == _category,
+                    onTap: () => setState(() => _category = category),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            const Text('Стоимость', style: AppTypography.fieldLabel),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    hint: '100',
+                    controller: _priceController,
+                    keyboardType: TextInputType.number,
+                    onChanged: (value) =>
+                        setState(() => _price = int.tryParse(value) ?? 0),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                _PriceStepper(
+                  value: _price,
+                  onChanged: (value) {
+                    setState(() => _price = value);
+                    _priceController.text = '$value';
+                  },
+                ),
+              ],
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                _error!,
                 style: AppTypography.caption.copyWith(color: AppColors.error),
               ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            // Превью карточки как она появится в магазине
+            _CardPreview(
+              title: _titleController.text.trim().isEmpty
+                  ? 'Название'
+                  : _titleController.text.trim(),
+              price: _price,
+              category: _category,
             ),
+            const SizedBox(height: AppSpacing.xl),
+            if (_created != null)
+              _buildGenerationSection()
+            else
+              PrimaryButton(
+                label: _saving ? 'Сохраняем…' : 'Добавить награду',
+                onPressed: _save,
+              ),
+            const SizedBox(height: AppSpacing.xxl),
           ],
-          const SizedBox(height: AppSpacing.xl),
-          _generating
-              ? const Center(
-                  child: Column(
-                    children: [
-                      CircularProgressIndicator(color: AppColors.secondary),
-                      SizedBox(height: AppSpacing.md),
-                      Text(
-                        'Рисуем награду…\nОбычно это занимает до минуты',
-                        style: AppTypography.caption,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                )
-              : PrimaryButton(
-                  label: _imageUrl == null
-                      ? 'Сгенерировать карточку'
-                      : 'Сгенерировать заново',
-                  onPressed: _generate,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGenerationSection() {
+    final reward = _created!.copyWith(imageUrl: _imageUrl);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Text(
+            'Награда создана!',
+            style: AppTypography.screenTitle.copyWith(fontSize: 20),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: 260, child: RewardCard(reward: reward)),
+        const SizedBox(height: AppSpacing.lg),
+        if (_generateError != null) ...[
+          Center(
+            child: Text(
+              _generateError!,
+              style: AppTypography.caption.copyWith(color: AppColors.error),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (_generating)
+          const Center(
+            child: Column(
+              children: [
+                CircularProgressIndicator(color: AppColors.secondary),
+                SizedBox(height: AppSpacing.md),
+                Text(
+                  'Рисуем награду…\nОбычно это занимает до минуты',
+                  style: AppTypography.caption,
+                  textAlign: TextAlign.center,
                 ),
+              ],
+            ),
+          )
+        else ...[
+          PrimaryButton(
+            label: _imageUrl == null
+                ? 'Сгенерировать картинку'
+                : 'Сгенерировать заново',
+            onPressed: _generate,
+          ),
           const SizedBox(height: AppSpacing.md),
           PrimaryButton(label: 'Готово', onPressed: _done),
-          const SizedBox(height: AppSpacing.xxl),
         ],
-      ),
+      ],
     );
   }
 }

@@ -6,9 +6,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const POLZA_API_KEY = Deno.env.get('POLZA_API_KEY') ?? '';
-const POLZA_IMAGE_MODEL = Deno.env.get('POLZA_IMAGE_MODEL') ?? 'qwen/image-2.1';
+const POLZA_IMAGE_MODEL =
+  Deno.env.get('POLZA_IMAGE_MODEL') ?? 'openai/gpt-image-2.5-flare';
 const POLZA_FALLBACK_MODEL =
-  Deno.env.get('POLZA_FALLBACK_MODEL') ?? 'openai/gpt-image-2.5-flare';
+  Deno.env.get('POLZA_FALLBACK_MODEL') ?? 'bytedance/seedream-4.5';
 
 const CATEGORY_PROMPT: Record<string, string> = {
   drinks: 'beverage, drink or snack',

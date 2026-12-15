@@ -83,9 +83,12 @@ class RewardCard extends ConsumerWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          child: Image.asset(
-                            'assets/images/reward_card_bg.jpg',
-                            fit: BoxFit.cover,
+                          child: Opacity(
+                            opacity: 0.9,
+                            child: Image.asset(
+                              'assets/images/reward_card_bg.jpg',
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
                         Padding(
