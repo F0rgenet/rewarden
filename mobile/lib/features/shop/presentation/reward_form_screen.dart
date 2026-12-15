@@ -74,6 +74,9 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
             category: _category,
             priceCoins: _price,
           );
+      if (!mounted) {
+        return;
+      }
       ref.invalidate(rewardsProvider);
       setState(() {
         _created = created;
@@ -110,6 +113,9 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
       }
       final updated = _created!.copyWith(imagePath: imagePath);
       final url = await ref.read(rewardsRepositoryProvider).signedUrl(updated);
+      if (!mounted) {
+        return;
+      }
       ref.invalidate(rewardsProvider);
       setState(() {
         _created = updated;
@@ -121,7 +127,9 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
         'Не получилось сгенерировать — попробуй ещё раз',
         error: true,
       );
-      setState(() => _generating = false);
+      if (mounted) {
+        setState(() => _generating = false);
+      }
     }
   }
 
@@ -354,18 +362,35 @@ class _CardPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = imageUrl != null;
+
     return SizedBox(
       height: 260,
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // До готовности картинки — фон категории (градиент),
+          // после — градиентная текстура с наложенным предметом
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: Image.asset(
-              'assets/images/reward_card_bg.jpg',
-              fit: BoxFit.cover,
-              opacity: const AlwaysStoppedAnimation(0.9),
-            ),
+            child: hasImage
+                ? Image.asset(
+                    'assets/images/reward_card_bg.png',
+                    fit: BoxFit.cover,
+                    opacity: const AlwaysStoppedAnimation(0.9),
+                  )
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          category.accent.withValues(alpha: 0.35),
+                          category.accentDeep,
+                        ],
+                      ),
+                    ),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -383,7 +408,7 @@ class _CardPreview extends StatelessWidget {
                         ),
                       ],
                     )
-                  : imageUrl != null
+                  : hasImage
                   ? Image.network(
                       imageUrl!,
                       fit: BoxFit.contain,

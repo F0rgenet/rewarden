@@ -89,7 +89,7 @@ class RewardCard extends ConsumerWidget {
                             child: Opacity(
                               opacity: 0.9,
                               child: Image.asset(
-                                'assets/images/reward_card_bg.jpg',
+                                'assets/images/reward_card_bg.png',
                                 fit: BoxFit.cover,
                               ),
                             ),
