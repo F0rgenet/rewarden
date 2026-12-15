@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../../core/utils/app_messenger.dart';
 import '../../data/tasks_repository.dart';
 import '../../domain/task.dart';
 
@@ -34,13 +35,28 @@ class TodayTasks extends _$TodayTasks {
     final entry = stateValue[index];
     final date = DateTime.now();
 
-    if (entry.isDone) {
-      await ref.read(tasksRepositoryProvider).undo(entry.task.id, date);
-    } else {
-      await ref.read(tasksRepositoryProvider).complete(entry.task.id, date);
+    try {
+      if (entry.isDone) {
+        await ref.read(tasksRepositoryProvider).undo(entry.task.id, date);
+      } else {
+        await ref.read(tasksRepositoryProvider).complete(entry.task.id, date);
+      }
+      ref.invalidateSelf();
+    } catch (error) {
+      final text = error.toString().toLowerCase();
+      if (text.contains('insufficient')) {
+        showAppSnackBar(
+          'Нельзя отменить: монеты уже потрачены или обменяны',
+          error: true,
+        );
+      } else {
+        showAppSnackBar(
+          'Не удалось выполнить — проверь соединение',
+          error: true,
+        );
+      }
+      ref.invalidateSelf();
     }
-
-    ref.invalidateSelf();
   }
 }
 

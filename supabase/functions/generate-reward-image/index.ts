@@ -34,7 +34,29 @@ function buildPrompt(title: string, description: string | null, category: string
     .join(' ');
 }
 
-async function generateImage(prompt: string): Promise<string> {
+// Часть провайдеров отдают только url — скачиваем картинку сами.
+async function resolveImageBytes(payload: unknown): Promise<Uint8Array> {
+  const item = (payload as { data?: Array<{ b64_json?: string; url?: string }> })
+    ?.data?.[0];
+  if (item?.b64_json) {
+    const binary = atob(item.b64_json);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+  if (item?.url) {
+    const imageResponse = await fetch(item.url);
+    if (!imageResponse.ok) {
+      throw new Error(`Failed to download image: ${imageResponse.status}`);
+    }
+    return new Uint8Array(await imageResponse.arrayBuffer());
+  }
+  throw new Error('No image data in provider response');
+}
+
+async function generateImage(prompt: string): Promise<Uint8Array> {
   const attempt = async (model: string) => {
     const response = await fetch('https://polza.ai/api/v2/images/generations', {
       method: 'POST',
@@ -56,11 +78,7 @@ async function generateImage(prompt: string): Promise<string> {
       throw new Error(`Polza ${model} ${response.status}: ${text.slice(0, 300)}`);
     }
     const payload = await response.json();
-    const b64 = payload?.data?.[0]?.b64_json;
-    if (!b64) {
-      throw new Error(`Polza ${model}: empty b64_json in response`);
-    }
-    return b64 as string;
+    return await resolveImageBytes(payload);
   };
 
   try {
@@ -69,15 +87,6 @@ async function generateImage(prompt: string): Promise<string> {
     console.error(primaryError);
     return await attempt(POLZA_FALLBACK_MODEL);
   }
-}
-
-function base64ToBytes(b64: string): Uint8Array {
-  const binary = atob(b64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
 }
 
 Deno.serve(async (request) => {
@@ -127,8 +136,7 @@ Deno.serve(async (request) => {
       reward.description,
       reward.category,
     );
-    const b64 = await generateImage(prompt);
-    const bytes = base64ToBytes(b64);
+    const bytes = await generateImage(prompt);
     const path = `users/${userId}/rewards/${rewardId}.png`;
 
     const { error: uploadError } = await supabase.storage
