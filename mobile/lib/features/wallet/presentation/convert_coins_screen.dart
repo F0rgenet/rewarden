@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
+import '../../../core/constants/app_config.dart';
 import '../domain/operation_fixture.dart';
 
 class ConvertCoinsScreen extends StatefulWidget {
@@ -63,28 +64,38 @@ class _ConvertCoinsScreenState extends State<ConvertCoinsScreen> {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Ты получишь',
-                        style: AppTypography.fieldLabel,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Ты получишь',
+                            style: AppTypography.fieldLabel,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            '\u2248 ${_coins ~/ kCoinsPerRuble} \u20BD',
+                            style: AppTypography.screenTitle.copyWith(
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '\u2248 ${_coins ~/ kCoinsPerRuble} \u20BD',
-                        style: AppTypography.screenTitle.copyWith(
-                          color: AppColors.success,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      '$kCoinsPerRuble монет = 1 \u20BD',
+                      style: AppTypography.caption,
+                    ),
+                  ],
                 ),
+                const SizedBox(height: AppSpacing.md),
                 Text(
-                  '$kCoinsPerRuble монет = 1 \u20BD',
+                  'Останется ${formatCoins(stubCoinsBalance - _coins)} монет',
                   style: AppTypography.caption,
                 ),
               ],

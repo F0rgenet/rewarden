@@ -9,6 +9,7 @@ import '../../../core/utils/coin_formatter.dart';
 import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
+import '../../../core/constants/app_config.dart';
 import '../domain/operation_fixture.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/operation_tile.dart';

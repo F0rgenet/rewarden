@@ -107,7 +107,3 @@ const stubCoinsBalance = 2450;
 const stubMoneyBalance = 820;
 const stubTotalConverted = 2000;
 const stubTotalExpenses = 1180;
-
-/// Display-only conversion rate; the server stores the authoritative value
-/// in app_config (key = 'coins_per_ruble').
-const kCoinsPerRuble = 10;

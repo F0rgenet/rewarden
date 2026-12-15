@@ -27,6 +27,14 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: Image.asset(
+                'assets/images/den_main.png',
+                height: 150,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
             const SizedBox(height: AppSpacing.xl),
             const AppTextField(
               label: 'Email',

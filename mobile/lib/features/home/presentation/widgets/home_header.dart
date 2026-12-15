@@ -25,7 +25,7 @@ class HomeHeader extends StatelessWidget {
           child: Text('Привет,\n$userName!', style: AppTypography.greeting),
         ),
         const SizedBox(width: AppSpacing.md),
-        CoinBadge(amount: coinsBalance),
+        CoinBadge(amount: coinsBalance, onTap: () => context.go('/wallet')),
         const SizedBox(width: AppSpacing.sm),
         Padding(
           padding: const EdgeInsets.only(top: 2),
