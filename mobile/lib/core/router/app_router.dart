@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/presentation/auth_forgot_password_screen.dart';
 import '../../features/auth/presentation/auth_login_screen.dart';
@@ -11,7 +12,7 @@ import '../../features/shop/presentation/shop_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/stats/presentation/stats_screen.dart';
 import '../../features/tasks/presentation/task_form_screen.dart';
-import '../../features/tasks/domain/task_fixture.dart';
+import '../../features/tasks/domain/task.dart';
 import '../../features/wallet/presentation/add_expense_screen.dart';
 import '../../features/wallet/presentation/convert_coins_screen.dart';
 import '../../features/wallet/presentation/operations_history_screen.dart';
@@ -31,6 +32,18 @@ const _startLocation = String.fromEnvironment(
 GoRouter appRouter(Ref ref) {
   return GoRouter(
     initialLocation: _startLocation,
+    redirect: (context, state) {
+      final loggedIn = Supabase.instance.client.auth.currentSession != null;
+      final isAuthRoute = state.matchedLocation.startsWith('/auth');
+
+      if (!loggedIn) {
+        return isAuthRoute ? null : '/auth/login';
+      }
+      if (loggedIn && isAuthRoute && _startLocation == '/home') {
+        return '/home';
+      }
+      return null;
+    },
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -78,7 +91,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/tasks/edit',
         builder: (context, state) =>
-            TaskFormScreen(initial: state.extra as TaskFixture?),
+            TaskFormScreen(initial: state.extra as Task?),
       ),
       GoRoute(
         path: '/rewards/new',
