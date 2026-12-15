@@ -30,6 +30,18 @@ abstract final class AppColors {
     colors: [Color(0xFFFF9A4E), Color(0xFFFF7E3B)],
   );
 
+  static const purpleGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFA96BF0), Color(0xFF8B4FD9)],
+  );
+
+  static const bannerGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF7C3FD0), Color(0xFF9563D9), Color(0xFF6D34B8)],
+  );
+
   static const fireGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
