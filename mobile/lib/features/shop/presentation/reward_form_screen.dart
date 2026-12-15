@@ -8,6 +8,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/illustration_placeholder.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
@@ -281,11 +282,7 @@ class _PriceStepper extends StatelessWidget {
         children: [
           Text('$value', style: AppTypography.screenTitle),
           const SizedBox(width: AppSpacing.sm),
-          const Icon(
-            Icons.monetization_on_rounded,
-            size: 20,
-            color: AppColors.gold,
-          ),
+          const CoinIcon(size: 20),
           const Spacer(),
           _RoundStep(
             icon: Icons.remove_rounded,

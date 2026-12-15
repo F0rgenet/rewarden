@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/coin_icon.dart';
 
 class BalanceCard extends StatelessWidget {
   const BalanceCard({
@@ -66,19 +67,7 @@ class CoinRoundel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        gradient: AppColors.goldGradient,
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(
-        Icons.monetization_on_rounded,
-        size: 20,
-        color: AppColors.goldDeep,
-      ),
-    );
+    return const CoinIcon(size: 36);
   }
 }
 
