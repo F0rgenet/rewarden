@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,35 +6,52 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/app_error.dart';
 import '../../../shared/widgets/app_sheet.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
+import '../../auth/data/auth_repository.dart';
+import '../data/profile_repository.dart';
+import 'controllers/profile_controller.dart';
 import 'widgets/setting_row.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    final rate = ref.watch(coinsPerRubleProvider);
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool _notifications = true;
-
-  @override
-  Widget build(BuildContext context) {
     return ScreenScaffold(
       title: 'Настройки',
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _ProfileCard(
-              name: 'Павел',
-              onTap: () => showAppSheet(
-                context: context,
-                builder: (_) => const _ProfileSheet(name: 'Павел'),
+            profile.when(
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.xl),
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              ),
+              error: (error, stackTrace) => AppError(error),
+              data: (profileData) => _ProfileCard(
+                name: profileData.displayName,
+                onTap: () => showAppSheet(
+                  context: context,
+                  builder: (_) => _ProfileSheet(
+                    initialName: profileData.displayName,
+                    onSave: (name) async {
+                      await ref
+                          .read(profileRepositoryProvider)
+                          .update(displayName: name);
+                      ref.invalidate(profileProvider);
+                    },
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -43,26 +61,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.schedule_rounded,
                   iconColor: AppColors.secondary,
                   title: 'Часовой пояс',
-                  value: 'UTC+3',
+                  value: profile.asData?.value.timezone ?? '—',
                   onTap: () {},
                 ),
                 SettingRow(
                   icon: Icons.currency_exchange_rounded,
                   iconColor: AppColors.gold,
                   title: 'Курс конвертации',
-                  value: '10 монет = 1 \u20BD',
+                  value: '${rate.asData?.value ?? 10} монет = 1 \u20BD',
                   onTap: () {},
                 ),
-                SettingRow(
-                  icon: Icons.notifications_rounded,
-                  iconColor: AppColors.success,
-                  title: 'Уведомления',
-                  trailing: SwitchToggle(
-                    value: _notifications,
-                    onChanged: (value) =>
-                        setState(() => _notifications = value),
+                if (profile.asData != null)
+                  SettingRow(
+                    icon: Icons.notifications_rounded,
+                    iconColor: AppColors.success,
+                    title: 'Уведомления',
+                    trailing: SwitchToggle(
+                      value: profile.asData!.value.notificationsEnabled,
+                      onChanged: (value) async {
+                        await ref
+                            .read(profileRepositoryProvider)
+                            .update(notificationsEnabled: value);
+                        ref.invalidate(profileProvider);
+                      },
+                    ),
                   ),
-                ),
                 SettingRow(
                   icon: Icons.info_outline_rounded,
                   iconColor: AppColors.primary,
@@ -81,7 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.logout_rounded,
                   iconColor: AppColors.error,
                   title: 'Выйти из аккаунта',
-                  onTap: () => context.push('/auth/login'),
+                  onTap: () => _logout(context, ref),
                 ),
               ],
             ),
@@ -97,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.xxl),
-            Center(
+            const Center(
               child: Text(
                 'Rewarden · версия 0.1.0',
                 style: AppTypography.caption,
@@ -108,6 +131,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    await ref.read(authRepositoryProvider).signOut();
+    if (context.mounted) {
+      context.go('/auth/login');
+    }
   }
 
   Future<void> _confirmAccountDeletion(BuildContext context) async {
@@ -209,24 +239,45 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-class _ProfileSheet extends StatefulWidget {
-  const _ProfileSheet({required this.name});
+class _ProfileSheet extends ConsumerStatefulWidget {
+  const _ProfileSheet({required this.initialName, required this.onSave});
 
-  final String name;
+  final String initialName;
+  final Future<void> Function(String name) onSave;
 
   @override
-  State<_ProfileSheet> createState() => _ProfileSheetState();
+  ConsumerState<_ProfileSheet> createState() => _ProfileSheetState();
 }
 
-class _ProfileSheetState extends State<_ProfileSheet> {
+class _ProfileSheetState extends ConsumerState<_ProfileSheet> {
   late final TextEditingController _nameController = TextEditingController(
-    text: widget.name,
+    text: widget.initialName,
   );
+
+  bool _saving = false;
 
   @override
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty || _saving) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(name);
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+    }
   }
 
   @override
@@ -240,8 +291,8 @@ class _ProfileSheetState extends State<_ProfileSheet> {
         AppTextField(controller: _nameController, hint: 'Павел'),
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
-          label: 'Сохранить',
-          onPressed: () => Navigator.of(context).pop(),
+          label: _saving ? 'Сохраняем…' : 'Сохранить',
+          onPressed: _save,
         ),
       ],
     );

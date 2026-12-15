@@ -1,8 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../wallet/presentation/controllers/balance_controller.dart';
+import '../../../shared/widgets/app_error.dart';
+import '../../settings/presentation/controllers/profile_controller.dart';
+import '../../wallet/presentation/controllers/wallet_controller.dart';
+import '../../stats/presentation/controllers/stats_controller.dart';
 import '../../tasks/presentation/controllers/today_tasks_controller.dart';
 import 'widgets/den_banner.dart';
 import 'widgets/home_header.dart';
@@ -10,17 +14,17 @@ import 'widgets/streak_card.dart';
 import 'widgets/streak_sheet.dart';
 import 'widgets/tasks_panel.dart';
 
-const _stubUserName = 'Павел';
-const _stubStreakDays = 7;
-const _stubLastActivity = 'Вчера';
-
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    final wallet = ref.watch(walletProvider);
+    final streak = ref.watch(streakProvider);
     final tasks = ref.watch(todayTasksProvider);
-    final balance = ref.watch(coinsBalanceProvider);
+
+    final streakInfo = streak.asData?.value;
 
     return Scaffold(
       body: SafeArea(
@@ -29,7 +33,10 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              HomeHeader(userName: _stubUserName, coinsBalance: balance),
+              HomeHeader(
+                userName: profile.asData?.value.displayName ?? '…',
+                coinsBalance: wallet.asData?.value.coinsBalance ?? 0,
+              ),
               Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -39,21 +46,30 @@ class HomeScreen extends ConsumerWidget {
                     right: 0,
                     bottom: 0,
                     child: StreakCard(
-                      streakDays: _stubStreakDays,
-                      lastActivityLabel: _stubLastActivity,
-                      onTap: () => showStreakCelebrationSheet(
-                        context: context,
-                        streakDays: _stubStreakDays,
-                      ),
+                      streakDays: streakInfo?.currentStreak ?? 0,
+                      lastActivityLabel: streakInfo == null
+                          ? ''
+                          : 'Рекорд: ${streakInfo.longestStreak} дн.',
+                      onTap: streakInfo == null
+                          ? null
+                          : () => showStreakCelebrationSheet(
+                              context: context,
+                              streakDays: streakInfo.currentStreak,
+                            ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              TasksPanel(
-                tasks: tasks,
-                onToggle: (index) =>
-                    ref.read(todayTasksProvider.notifier).toggle(index),
+              tasks.when(
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.xxl),
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                ),
+                error: (error, stackTrace) => AppError(error),
+                data: (entries) => TasksPanel(entries: entries),
               ),
               const SizedBox(height: AppSpacing.xxl),
             ],

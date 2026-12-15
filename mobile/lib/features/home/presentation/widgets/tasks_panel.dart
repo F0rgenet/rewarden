@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,18 +7,18 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/primary_button.dart';
-import '../../../tasks/domain/task_fixture.dart';
+import '../../../tasks/domain/task.dart';
+import '../../../tasks/presentation/controllers/today_tasks_controller.dart';
 import 'task_tile.dart';
 
-class TasksPanel extends StatelessWidget {
-  const TasksPanel({super.key, required this.tasks, required this.onToggle});
+class TasksPanel extends ConsumerWidget {
+  const TasksPanel({super.key, required this.entries});
 
-  final List<TaskFixture> tasks;
-  final ValueChanged<int> onToggle;
+  final List<TodayTask> entries;
 
   @override
-  Widget build(BuildContext context) {
-    final doneCount = tasks.where((task) => task.isDone).length;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final doneCount = entries.where((entry) => entry.isDone).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -26,27 +27,41 @@ class TasksPanel extends StatelessWidget {
           children: [
             const Text('Сегодня', style: AppTypography.sectionTitle),
             const Spacer(),
-            _CounterPill(done: doneCount, total: tasks.length),
+            _CounterPill(done: doneCount, total: entries.length),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+        if (entries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: Center(
+              child: Text(
+                'Задач на сегодня нет.\nНажми «Добавить задачу»!',
+                style: AppTypography.stubCaption,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Column(
+              children: [
+                for (final (index, entry) in entries.indexed)
+                  TaskTile(
+                    entry: entry,
+                    onToggle: () =>
+                        ref.read(todayTasksProvider.notifier).toggle(index),
+                    onOpen: () =>
+                        context.push('/tasks/edit', extra: entry.task),
+                  ),
+              ],
+            ),
           ),
-          child: Column(
-            children: [
-              for (final (index, task) in tasks.indexed)
-                TaskTile(
-                  task: task,
-                  onToggle: () => onToggle(index),
-                  onOpen: () => context.push('/tasks/edit', extra: task),
-                ),
-            ],
-          ),
-        ),
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
           label: 'Добавить задачу',

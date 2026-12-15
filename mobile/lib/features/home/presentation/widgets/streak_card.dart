@@ -16,7 +16,7 @@ class StreakCard extends StatelessWidget {
 
   final int streakDays;
   final String lastActivityLabel;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

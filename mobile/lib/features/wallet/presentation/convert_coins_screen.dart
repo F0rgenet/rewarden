@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,21 +11,66 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
-import '../../../core/constants/app_config.dart';
-import '../domain/operation_fixture.dart';
+import '../../settings/presentation/controllers/profile_controller.dart';
+import '../data/wallet_repository.dart';
+import 'controllers/wallet_controller.dart';
 
-class ConvertCoinsScreen extends StatefulWidget {
+class ConvertCoinsScreen extends ConsumerStatefulWidget {
   const ConvertCoinsScreen({super.key});
 
   @override
-  State<ConvertCoinsScreen> createState() => _ConvertCoinsScreenState();
+  ConsumerState<ConvertCoinsScreen> createState() => _ConvertCoinsScreenState();
 }
 
-class _ConvertCoinsScreenState extends State<ConvertCoinsScreen> {
+class _ConvertCoinsScreenState extends ConsumerState<ConvertCoinsScreen> {
   int _coins = 0;
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_loading || _coins <= 0) {
+      return;
+    }
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    try {
+      await ref.read(walletRepositoryProvider).convert(coinsAmount: _coins);
+      ref.invalidate(walletProvider);
+      ref.invalidate(operationsProvider);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.successDeep,
+          content: Text(
+            'Обменяно ${formatCoins(_coins)} монет!',
+            style: AppTypography.fieldValue,
+          ),
+        ),
+      );
+      context.pop();
+    } catch (error) {
+      String message = 'Конвертация не прошла — проверь соединение';
+      if (error.toString().toLowerCase().contains('insufficient')) {
+        message = 'Не хватает монет';
+      }
+      setState(() {
+        _error = message;
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final wallet = ref.watch(walletProvider);
+    final rate = ref.watch(coinsPerRubleProvider);
+    final rateValue = rate.asData?.value ?? 10;
+    final coinsBalance = wallet.asData?.value.coinsBalance ?? 0;
+
     return ScreenScaffold(
       title: 'Конвертация',
       child: Column(
@@ -41,11 +87,14 @@ class _ConvertCoinsScreenState extends State<ConvertCoinsScreen> {
                 const CoinIcon(size: 40),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  '${formatCoins(stubCoinsBalance)} монет',
+                  '${formatCoins(coinsBalance)} монет',
                   style: AppTypography.screenTitle.copyWith(fontSize: 22),
                 ),
                 const SizedBox(height: 2),
-                Text('доступно для конвертации', style: AppTypography.caption),
+                const Text(
+                  'доступно для конвертации',
+                  style: AppTypography.caption,
+                ),
               ],
             ),
           ),
@@ -79,7 +128,7 @@ class _ConvertCoinsScreenState extends State<ConvertCoinsScreen> {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            '\u2248 ${_coins ~/ kCoinsPerRuble} \u20BD',
+                            '\u2248 ${_coins ~/ rateValue} \u20BD',
                             style: AppTypography.screenTitle.copyWith(
                               color: AppColors.success,
                             ),
@@ -88,23 +137,30 @@ class _ConvertCoinsScreenState extends State<ConvertCoinsScreen> {
                       ),
                     ),
                     Text(
-                      '$kCoinsPerRuble монет = 1 \u20BD',
+                      '$rateValue монет = 1 \u20BD',
                       style: AppTypography.caption,
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Останется ${formatCoins(stubCoinsBalance - _coins)} монет',
+                  'Останется ${formatCoins((coinsBalance - _coins).clamp(0, coinsBalance))} монет',
                   style: AppTypography.caption,
                 ),
               ],
             ),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              _error!,
+              style: AppTypography.caption.copyWith(color: AppColors.error),
+            ),
+          ],
           const Spacer(),
           PrimaryButton(
-            label: 'Конвертировать',
-            onPressed: _coins > 0 ? () => context.pop() : null,
+            label: _loading ? 'Обмениваем…' : 'Конвертировать',
+            onPressed: _coins > 0 && !_loading ? _submit : null,
           ),
           const SizedBox(height: AppSpacing.xl),
         ],

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -5,16 +6,49 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/coin_icon.dart';
-import '../../domain/reward_fixture.dart';
+import '../../../wallet/presentation/controllers/wallet_controller.dart';
+import '../../domain/reward.dart';
+import '../controllers/rewards_controller.dart';
+import '../../data/rewards_repository.dart';
 
-class RewardCard extends StatelessWidget {
+extension RewardCategoryView on RewardCategory {
+  String get label => switch (this) {
+    RewardCategory.drinks => 'Напитки',
+    RewardCategory.entertainment => 'Развлечения',
+    RewardCategory.shopping => 'Покупки',
+    RewardCategory.other => 'Другое',
+  };
+
+  IconData get icon => switch (this) {
+    RewardCategory.drinks => Icons.local_cafe_rounded,
+    RewardCategory.entertainment => Icons.headphones_rounded,
+    RewardCategory.shopping => Icons.shopping_bag_rounded,
+    RewardCategory.other => Icons.auto_awesome_rounded,
+  };
+
+  Color get accent => switch (this) {
+    RewardCategory.drinks => AppColors.primary,
+    RewardCategory.entertainment => AppColors.secondary,
+    RewardCategory.shopping => AppColors.success,
+    RewardCategory.other => AppColors.error,
+  };
+
+  Color get accentDeep => switch (this) {
+    RewardCategory.drinks => const Color(0xFF8A4A22),
+    RewardCategory.entertainment => const Color(0xFF4B356E),
+    RewardCategory.shopping => const Color(0xFF275B43),
+    RewardCategory.other => const Color(0xFF6E3033),
+  };
+}
+
+class RewardCard extends ConsumerWidget {
   const RewardCard({super.key, required this.reward});
 
-  final RewardFixture reward;
+  final Reward reward;
 
   @override
-  Widget build(BuildContext context) {
-    final category = reward.category;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final category = reward.categoryOrDefault;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
@@ -80,18 +114,20 @@ class RewardCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const _BuyButton(),
+          _BuyButton(reward: reward),
         ],
       ),
     );
   }
 }
 
-class _BuyButton extends StatelessWidget {
-  const _BuyButton();
+class _BuyButton extends ConsumerWidget {
+  const _BuyButton({required this.reward});
+
+  final Reward reward;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
       height: 34,
       child: DecoratedBox(
@@ -99,17 +135,53 @@ class _BuyButton extends StatelessWidget {
           gradient: AppColors.primaryGradient,
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        child: const Center(
-          child: Text(
-            'Купить',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.onPrimary,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _purchase(context, ref),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: const Center(
+              child: Text(
+                'Купить',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.onPrimary,
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _purchase(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(rewardsRepositoryProvider).purchase(reward.id);
+      ref.invalidate(rewardsProvider);
+      ref.invalidate(walletProvider);
+      ref.invalidate(operationsProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.successDeep,
+          content: Text(
+            'Куплено: ${reward.title}!',
+            style: AppTypography.fieldValue,
+          ),
+        ),
+      );
+    } catch (error) {
+      final message = error.toString().toLowerCase().contains('insufficient')
+          ? 'Не хватает монет — выполняй задачи!'
+          : 'Покупка не прошла — проверь соединение';
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(message, style: AppTypography.fieldValue),
+        ),
+      );
+    }
   }
 }

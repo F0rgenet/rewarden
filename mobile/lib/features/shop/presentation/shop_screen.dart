@@ -7,9 +7,11 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/coin_formatter.dart';
+import '../../../shared/widgets/app_error.dart';
 import '../../../shared/widgets/coin_icon.dart';
-import '../../wallet/presentation/controllers/balance_controller.dart';
-import '../domain/reward_fixture.dart';
+import '../../wallet/presentation/controllers/wallet_controller.dart';
+import 'controllers/rewards_controller.dart';
+import '../domain/reward.dart';
 import 'widgets/category_filter_chips.dart';
 import 'widgets/reward_card.dart';
 import 'widgets/shop_banner.dart';
@@ -27,10 +29,8 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final balance = ref.watch(coinsBalanceProvider);
-    final rewards = _filter == null
-        ? shopRewards
-        : shopRewards.where((reward) => reward.category == _filter).toList();
+    final wallet = ref.watch(walletProvider);
+    final rewards = ref.watch(rewardsProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -44,7 +44,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                   const Text('Магазин', style: AppTypography.screenTitle),
                   const Spacer(),
                   _BalancePill(
-                    amount: balance,
+                    amount: wallet.asData?.value.coinsBalance ?? 0,
                     onAddTap: () => context.push('/rewards/new'),
                   ),
                 ],
@@ -57,22 +57,37 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                 onSelect: (category) => setState(() => _filter = category),
               ),
               const SizedBox(height: AppSpacing.lg),
-              if (rewards.isEmpty)
-                const ShopEmptyState()
-              else
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: rewards.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: AppSpacing.md,
-                    crossAxisSpacing: AppSpacing.md,
-                    childAspectRatio: 0.72,
+              rewards.when(
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.xxl),
+                    child: CircularProgressIndicator(color: AppColors.primary),
                   ),
-                  itemBuilder: (context, index) =>
-                      RewardCard(reward: rewards[index]),
                 ),
+                error: (error, stackTrace) => AppError(error),
+                data: (items) {
+                  final filtered = _filter == null
+                      ? items
+                      : items.where((r) => r.category == _filter).toList();
+                  if (filtered.isEmpty) {
+                    return const ShopEmptyState();
+                  }
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: filtered.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: AppSpacing.md,
+                          crossAxisSpacing: AppSpacing.md,
+                          childAspectRatio: 0.72,
+                        ),
+                    itemBuilder: (context, index) =>
+                        RewardCard(reward: filtered[index]),
+                  );
+                },
+              ),
               const SizedBox(height: AppSpacing.xxl),
             ],
           ),

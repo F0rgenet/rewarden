@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../domain/reward_fixture.dart';
+import '../../domain/reward.dart';
 
 class CategoryFilterChips extends StatelessWidget {
   const CategoryFilterChips({
@@ -30,7 +30,12 @@ class CategoryFilterChips extends StatelessWidget {
           ),
           for (final category in RewardCategory.values)
             _FilterChip(
-              label: category.label,
+              label: switch (category) {
+                RewardCategory.drinks => 'Напитки',
+                RewardCategory.entertainment => 'Развлечения',
+                RewardCategory.shopping => 'Покупки',
+                RewardCategory.other => 'Другое',
+              },
               selected: selected == category,
               onTap: () => onSelect(category),
             ),

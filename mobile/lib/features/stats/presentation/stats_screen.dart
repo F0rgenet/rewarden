@@ -1,44 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/coin_formatter.dart';
+import '../../../shared/widgets/app_error.dart';
+import '../domain/stats.dart';
+import 'controllers/stats_controller.dart';
 import 'widgets/category_donut.dart';
 import 'widgets/period_toggle.dart';
 import 'widgets/stat_card.dart';
 import 'widgets/weekly_bars_chart.dart';
 
-class StatsScreen extends StatefulWidget {
+class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
 
   @override
-  State<StatsScreen> createState() => _StatsScreenState();
-}
-
-class _StatsScreenState extends State<StatsScreen> {
-  StatsPeriod _period = StatsPeriod.week;
-
-  static const _weekBars = [
-    BarData('Пн', 4),
-    BarData('Вт', 6),
-    BarData('Ср', 3),
-    BarData('Чт', 7),
-    BarData('Пт', 5),
-    BarData('Сб', 8, isHighlighted: true),
-    BarData('Вс', 6, isHighlighted: true),
-  ];
-
-  static const _monthBars = [
-    BarData('Нед 1', 52),
-    BarData('Нед 2', 48),
-    BarData('Нед 3', 61),
-    BarData('Нед 4', 57),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final bars = _period == StatsPeriod.week ? _weekBars : _monthBars;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final streak = ref.watch(streakProvider);
+    final periodDays = ref.watch(statsPeriodDaysProvider);
+    final stats = ref.watch(statsProvider(days: periodDays));
 
     return Scaffold(
       body: SafeArea(
@@ -50,79 +33,96 @@ class _StatsScreenState extends State<StatsScreen> {
               const Text('Статистика', style: AppTypography.screenTitle),
               const SizedBox(height: AppSpacing.xl),
               PeriodToggle(
-                selected: _period,
-                onSelect: (period) => setState(() => _period = period),
+                selected: periodDays == 7
+                    ? StatsPeriod.week
+                    : StatsPeriod.month,
+                onSelect: (selected) => ref
+                    .read(statsPeriodDaysProvider.notifier)
+                    .set(selected == StatsPeriod.week ? 7 : 30),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.check_circle_rounded,
-                      iconColor: AppColors.success,
-                      value: _period == StatsPeriod.week ? '18' : '74',
-                      caption: 'выполнено',
-                    ),
+              stats.when(
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.xxl),
+                    child: CircularProgressIndicator(color: AppColors.primary),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.monetization_on_rounded,
-                      iconColor: AppColors.gold,
-                      value: '1 250',
-                      caption: 'заработано',
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.shopping_bag_rounded,
-                      iconColor: AppColors.secondary,
-                      value: '820',
-                      caption: 'потрачено',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.local_fire_department_rounded,
-                      iconColor: AppColors.primary,
-                      value: '7',
-                      caption: 'серия дней',
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.emoji_events_rounded,
-                      iconColor: AppColors.gold,
-                      value: '12',
-                      caption: 'рекорд',
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  const Expanded(child: SizedBox()),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _ChartCard(
-                title: 'Выполненные задачи',
-                child: Column(
+                ),
+                error: (error, stackTrace) => AppError(error),
+                data: (data) => Column(
                   children: [
-                    WeeklyBarsChart(bars: bars),
-                    const SizedBox(height: AppSpacing.sm),
-                    BarLabels(labels: bars.map((bar) => bar.label).toList()),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: StatCard(
+                            icon: Icons.check_circle_rounded,
+                            iconColor: AppColors.success,
+                            value: '${data.totalCompleted}',
+                            caption: 'выполнено',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: StatCard(
+                            icon: Icons.monetization_on_rounded,
+                            iconColor: AppColors.gold,
+                            value: formatCoins(data.earnedCoins),
+                            caption: 'заработано',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: StatCard(
+                            icon: Icons.shopping_bag_rounded,
+                            iconColor: AppColors.secondary,
+                            value: formatCoins(data.spentCoins),
+                            caption: 'потрачено',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: StatCard(
+                            icon: Icons.local_fire_department_rounded,
+                            iconColor: AppColors.primary,
+                            value: '${streak.asData?.value.currentStreak ?? 0}',
+                            caption: 'серия дней',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: StatCard(
+                            icon: Icons.emoji_events_rounded,
+                            iconColor: AppColors.gold,
+                            value: '${streak.asData?.value.longestStreak ?? 0}',
+                            caption: 'рекорд',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        const Expanded(child: SizedBox()),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _ChartCard(
+                      title: 'Выполненные задачи',
+                      child: Column(
+                        children: [
+                          WeeklyBarsChart(bars: _bars(data, periodDays)),
+                          const SizedBox(height: AppSpacing.sm),
+                          BarLabels(labels: _barLabels(data, periodDays)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _ChartCard(
+                      title: 'Категории задач',
+                      child: CategoryDonut(segments: _donut(data)),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _ChartCard(
-                title: 'Категории задач',
-                child: const CategoryDonut(segments: statsCategorySegments),
               ),
               const SizedBox(height: AppSpacing.xxl),
             ],
@@ -131,6 +131,65 @@ class _StatsScreenState extends State<StatsScreen> {
       ),
     );
   }
+
+  static List<BarData> _bars(StatsData data, int days) {
+    final chart = data.dailyChart;
+    if (days == 7) {
+      return [
+        for (final day in chart)
+          BarData(
+            _weekdayLabel(day.date),
+            day.count,
+            isHighlighted: day.date.weekday >= 6,
+          ),
+      ];
+    }
+    final chunk = (chart.length / 4).ceil();
+    final bars = <BarData>[];
+    for (var i = 0; i < 4; i++) {
+      final slice = chart.skip(i * chunk).take(chunk).toList();
+      final sum = slice.fold(0, (acc, day) => acc + day.count);
+      bars.add(BarData('Нед ${i + 1}', sum));
+    }
+    return bars;
+  }
+
+  static List<String> _barLabels(StatsData data, int days) {
+    return _bars(data, days).map((bar) => bar.label).toList();
+  }
+
+  static String _weekdayLabel(DateTime date) {
+    const labels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    return labels[date.weekday - 1];
+  }
+
+  static List<DonutSegment> _donut(StatsData data) {
+    final total = data.byCategory.fold(0, (acc, item) => acc + item.count);
+    if (total == 0) {
+      return [];
+    }
+    const palette = [
+      AppColors.secondary,
+      AppColors.primary,
+      AppColors.success,
+      AppColors.textSecondary,
+    ];
+    return [
+      for (final (index, item) in data.byCategory.indexed)
+        DonutSegment(
+          label: _categoryLabel(item.category),
+          fraction: item.count / total,
+          color: palette[index % palette.length],
+        ),
+    ];
+  }
+
+  static String _categoryLabel(String category) => switch (category) {
+    'study' => 'Учёба',
+    'work' => 'Работа',
+    'sport' => 'Спорт',
+    _ => 'Другое',
+  };
 }
 
 class _ChartCard extends StatelessWidget {

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,19 +7,26 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/coin_formatter.dart';
+import '../../../shared/widgets/app_error.dart';
 import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
-import '../../../core/constants/app_config.dart';
-import '../domain/operation_fixture.dart';
+import '../../settings/presentation/controllers/profile_controller.dart';
+import 'controllers/wallet_controller.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/operation_tile.dart';
 
-class WalletScreen extends StatelessWidget {
+class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wallet = ref.watch(walletProvider);
+    final operations = ref.watch(operationsProvider(limit: 4));
+    final rate = ref.watch(coinsPerRubleProvider);
+    final info = wallet.asData?.value;
+    final rateValue = rate.asData?.value ?? 10;
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -34,32 +42,48 @@ class WalletScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                children: [
-                  Expanded(
-                    child: BalanceCard(
-                      iconBuilder: (_) => const CoinRoundel(),
-                      value: formatCoins(stubCoinsBalance),
-                      caption: '= ${stubCoinsBalance ~/ kCoinsPerRuble} \u20BD',
+              if (info != null) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: BalanceCard(
+                        iconBuilder: (_) => const CoinRoundel(),
+                        value: formatCoins(info.coinsBalance),
+                        caption:
+                            '= ${(info.coinsBalance / rateValue).toStringAsFixed(0)} \u20BD',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  const Expanded(
-                    child: BalanceCard(
-                      iconBuilder: WalletScreen.rubleRoundelBuilder,
-                      value: '$stubMoneyBalance \u20BD',
-                      caption: 'Денежный баланс',
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: BalanceCard(
+                        iconBuilder: WalletScreen.rubleRoundelBuilder,
+                        value: '${info.moneyBalance.toStringAsFixed(0)} \u20BD',
+                        caption: 'Денежный баланс',
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: Text(
-                  'Конвертировано $stubTotalConverted \u20BD · Расходы $stubTotalExpenses \u20BD',
-                  style: AppTypography.caption,
+                  ],
                 ),
-              ),
+                const SizedBox(height: AppSpacing.md),
+                Center(
+                  child: Text(
+                    'Конвертировано ${info.totalConverted.toStringAsFixed(0)} \u20BD · '
+                    'Расходы ${info.totalExpenses.toStringAsFixed(0)} \u20BD',
+                    style: AppTypography.caption,
+                  ),
+                ),
+              ] else
+                wallet.when(
+                  loading: () => const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.xl),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  error: (error, stackTrace) => AppError(error),
+                  data: (_) => const SizedBox.shrink(),
+                ),
               const SizedBox(height: AppSpacing.xl),
               _ConvertButton(onTap: () => context.push('/wallet/convert')),
               const SizedBox(height: AppSpacing.md),
@@ -83,8 +107,41 @@ class WalletScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              for (final operation in walletOperations)
-                OperationTile(operation: operation),
+              operations.when(
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.lg),
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ),
+                error: (error, stackTrace) => AppError(error),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                      child: Center(
+                        child: Text(
+                          'Операций пока нет',
+                          style: AppTypography.caption,
+                        ),
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final operation in items.take(4))
+                        OperationTile(operation: operation),
+                    ],
+                  );
+                },
+              ),
               const SizedBox(height: AppSpacing.xxl),
             ],
           ),

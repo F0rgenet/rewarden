@@ -1,5 +1,4 @@
-import 'dart:async';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,54 +8,106 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/coin_icon.dart';
-import '../../../shared/widgets/illustration_placeholder.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
-import '../domain/reward_fixture.dart';
+import 'controllers/rewards_controller.dart';
+import '../data/rewards_repository.dart';
+import '../domain/reward.dart';
+import 'widgets/reward_card.dart';
 
-enum _GenerationPhase { idle, prompting, rendering, done }
-
-class RewardFormScreen extends StatefulWidget {
+class RewardFormScreen extends ConsumerStatefulWidget {
   const RewardFormScreen({super.key});
 
   @override
-  State<RewardFormScreen> createState() => _RewardFormScreenState();
+  ConsumerState<RewardFormScreen> createState() => _RewardFormScreenState();
 }
 
-class _RewardFormScreenState extends State<RewardFormScreen> {
+class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
   RewardCategory _category = RewardCategory.drinks;
   int _price = 100;
-  _GenerationPhase _phase = _GenerationPhase.idle;
-  Timer? _phaseTimer;
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
-    _phaseTimer?.cancel();
+    _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) {
+      return;
+    }
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = 'Введи название награды');
+      return;
+    }
+
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
+    try {
+      final created = await ref
+          .read(rewardsRepositoryProvider)
+          .create(
+            title: title,
+            description: _descriptionController.text.trim(),
+            category: _category,
+            priceCoins: _price,
+          );
+      ref.invalidate(rewardsProvider);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.successDeep,
+          content: Text(
+            'Награда «${created.title}» добавлена!',
+            style: AppTypography.fieldValue,
+          ),
+        ),
+      );
+      context.pop();
+    } catch (error) {
+      setState(() {
+        _error = 'Не удалось сохранить награду — проверь соединение';
+        _saving = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return switch (_phase) {
-      _GenerationPhase.idle => _buildForm(),
-      _GenerationPhase.prompting ||
-      _GenerationPhase.rendering => _buildGeneration(),
-      _GenerationPhase.done => _buildPreview(),
-    };
-  }
-
-  Widget _buildForm() {
     return ScreenScaffold(
       title: 'Новая награда',
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppTextField(label: 'Название награды', hint: 'Red Bull'),
+            const Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text(
+                'Картинка для награды будет сгенерирована автоматически',
+                style: AppTypography.caption,
+              ),
+            ),
+            AppTextField(
+              label: 'Название награды',
+              hint: 'Red Bull',
+              controller: _titleController,
+            ),
             const SizedBox(height: AppSpacing.xl),
-            const AppTextField(
+            AppTextField(
               label: 'Описание (необязательно)',
               hint: 'Например, «холодная, из магазина»',
+              controller: _descriptionController,
               maxLines: 2,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -64,6 +115,7 @@ class _RewardFormScreenState extends State<RewardFormScreen> {
             const SizedBox(height: AppSpacing.md),
             Wrap(
               spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
                 for (final category in RewardCategory.values)
                   _CategoryOption(
@@ -80,139 +132,58 @@ class _RewardFormScreenState extends State<RewardFormScreen> {
               value: _price,
               onChanged: (value) => setState(() => _price = value),
             ),
-            const SizedBox(height: AppSpacing.xxl),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                _error!,
+                style: AppTypography.caption.copyWith(color: AppColors.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            // Превью карточки как она появится в магазине
+            _CardPreview(
+              title: _titleController.text.trim().isEmpty
+                  ? 'Название'
+                  : _titleController.text.trim(),
+              price: _price,
+              category: _category,
+            ),
+            const SizedBox(height: AppSpacing.xl),
             PrimaryButton(
-              label: 'Сгенерировать изображение',
-              icon: Icons.auto_awesome_rounded,
-              onPressed: _startGeneration,
+              label: _saving ? 'Сохраняем…' : 'Добавить награду',
+              onPressed: _save,
             ),
             const SizedBox(height: AppSpacing.xxl),
           ],
         ),
-      ),
-    );
-  }
-
-  void _startGeneration() {
-    setState(() => _phase = _GenerationPhase.prompting);
-    _phaseTimer = Timer(const Duration(seconds: 2), () {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _phase = _GenerationPhase.rendering);
-      _phaseTimer = Timer(const Duration(seconds: 3), () {
-        if (!mounted) {
-          return;
-        }
-        setState(() => _phase = _GenerationPhase.done);
-      });
-    });
-  }
-
-  Widget _buildGeneration() {
-    final isPrompting = _phase == _GenerationPhase.prompting;
-
-    return ScreenScaffold(
-      title: 'Генерация изображения',
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const IllustrationPlaceholder(
-              art: PlaceholderArt.generation,
-              size: 150,
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            _GenerationStep(
-              label: 'Придумываем промпт…',
-              state: isPrompting ? _StepState.active : _StepState.done,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _GenerationStep(
-              label: 'Рисуем изображение…',
-              state: isPrompting ? _StepState.pending : _StepState.active,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            const SizedBox(
-              width: 26,
-              height: 26,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: AppColors.secondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPreview() {
-    return ScreenScaffold(
-      title: 'Предпросмотр',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _PreviewCanvas(category: _category),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'Награда «${_category.label}» готова',
-                    style: AppTypography.cardTitle,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  const Text(
-                    'Изображение будет сохранено вместе с наградой',
-                    style: AppTypography.caption,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          PrimaryButton(
-            label: 'Сохранить награду',
-            onPressed: () => context.pop(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          PrimaryButton(
-            label: 'Сгенерировать заново',
-            onPressed: _startGeneration,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-        ],
       ),
     );
   }
 }
 
-enum _StepState { pending, active, done }
+class _CardPreview extends StatelessWidget {
+  const _CardPreview({
+    required this.title,
+    required this.price,
+    required this.category,
+  });
 
-class _GenerationStep extends StatelessWidget {
-  const _GenerationStep({required this.label, required this.state});
-
-  final String label;
-  final _StepState state;
+  final String title;
+  final int price;
+  final RewardCategory category;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = switch (state) {
-      _StepState.pending => (Icons.schedule_rounded, AppColors.textSecondary),
-      _StepState.active => (Icons.auto_awesome_rounded, AppColors.secondary),
-      _StepState.done => (Icons.check_circle_rounded, AppColors.success),
-    };
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: AppSpacing.sm),
-        Text(label, style: AppTypography.fieldValue),
-      ],
+    return SizedBox(
+      height: 260,
+      child: RewardCard(
+        reward: Reward(
+          id: 'preview',
+          title: title,
+          category: category,
+          priceCoins: price,
+        ),
+      ),
     );
   }
 }
@@ -273,7 +244,10 @@ class _PriceStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -282,7 +256,7 @@ class _PriceStepper extends StatelessWidget {
         children: [
           Text('$value', style: AppTypography.screenTitle),
           const SizedBox(width: AppSpacing.sm),
-          const CoinIcon(size: 20),
+          const CoinIcon(size: 22),
           const Spacer(),
           _RoundStep(
             icon: Icons.remove_rounded,
@@ -319,33 +293,6 @@ class _RoundStep extends StatelessWidget {
           child: Icon(icon, size: 20, color: AppColors.textPrimary),
         ),
       ),
-    );
-  }
-}
-
-class _PreviewCanvas extends StatelessWidget {
-  const _PreviewCanvas({required this.category});
-
-  final RewardCategory category;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 220,
-      height: 220,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            category.accentDeep.withValues(alpha: 0.9),
-            AppColors.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      child: Icon(category.icon, size: 96, color: category.accent),
     );
   }
 }

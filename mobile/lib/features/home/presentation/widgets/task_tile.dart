@@ -5,22 +5,24 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/coin_icon.dart';
-import '../../../tasks/domain/task_fixture.dart';
+import '../../../tasks/domain/task.dart';
 
 class TaskTile extends StatelessWidget {
   const TaskTile({
     super.key,
-    required this.task,
+    required this.entry,
     required this.onToggle,
     required this.onOpen,
   });
 
-  final TaskFixture task;
+  final TodayTask entry;
   final VoidCallback onToggle;
   final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
+    final task = entry.task;
+
     return InkWell(
       onTap: onOpen,
       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -33,7 +35,7 @@ class TaskTile extends StatelessWidget {
           children: [
             GestureDetector(
               onTap: onToggle,
-              child: _TaskCheckbox(isDone: task.isDone),
+              child: _TaskCheckbox(isDone: entry.isDone),
             ),
             const SizedBox(width: 14),
             Expanded(child: Text(task.title, style: AppTypography.cardTitle)),
