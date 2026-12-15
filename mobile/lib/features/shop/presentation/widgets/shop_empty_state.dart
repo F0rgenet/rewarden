@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../shared/widgets/illustration_placeholder.dart';
 import '../../../../shared/widgets/primary_button.dart';
 
 class ShopEmptyState extends StatelessWidget {
@@ -14,7 +13,13 @@ class ShopEmptyState extends StatelessWidget {
     return Column(
       children: [
         const SizedBox(height: AppSpacing.xxl),
-        const IllustrationPlaceholder(art: PlaceholderArt.chest, size: 170),
+        Image.asset(
+          'assets/images/illustrations/shop_chest.png',
+          width: 250,
+          height: 250,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+        ),
         const SizedBox(height: AppSpacing.xxl),
         const Text(
           'Пока у тебя нет\nнаград в магазине',
