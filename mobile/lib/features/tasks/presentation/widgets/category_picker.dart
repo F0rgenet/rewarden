@@ -4,7 +4,16 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../domain/task_fixture.dart';
+import '../../domain/task.dart';
+
+extension TaskCategoryIcons on TaskCategory {
+  IconData get icon => switch (this) {
+    TaskCategory.study => Icons.school_rounded,
+    TaskCategory.work => Icons.work_rounded,
+    TaskCategory.sport => Icons.fitness_center_rounded,
+    TaskCategory.other => Icons.more_horiz_rounded,
+  };
+}
 
 class CategoryPicker extends StatelessWidget {
   const CategoryPicker({

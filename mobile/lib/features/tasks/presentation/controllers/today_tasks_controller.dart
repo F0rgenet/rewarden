@@ -1,43 +1,54 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../domain/task_fixture.dart';
+import '../../data/tasks_repository.dart';
+import '../../domain/task.dart';
 
 part 'today_tasks_controller.g.dart';
 
+/// Задачи, развёрнутые на сегодня, с признаком выполнения.
 @riverpod
 class TodayTasks extends _$TodayTasks {
   @override
-  List<TaskFixture> build() {
+  Future<List<TodayTask>> build() async {
+    final repository = ref.watch(tasksRepositoryProvider);
     final today = DateTime.now();
 
-    TaskFixture task(
-      String id,
-      String title,
-      TaskCategory category,
-      int rewardCoins, {
-      bool isDone = false,
-    }) {
-      return TaskFixture(
-        id: id,
-        title: title,
-        category: category,
-        rewardCoins: rewardCoins,
-        date: today,
-        isDone: isDone,
-      );
-    }
+    final tasks = await repository.fetchActive();
+    final doneIds = await repository.fetchCompletedTaskIds(today);
 
-    return [
-      task('lab', 'Сделать лабу по ИС', TaskCategory.study, 50, isDone: true),
-      task('gym', 'Сходить в зал', TaskCategory.sport, 100, isDone: true),
-      task('ml-article', 'Прочитать статью по ML', TaskCategory.study, 30),
-      task('water', 'Выпить воды', TaskCategory.other, 10),
-      task('drawing', 'Порисовать', TaskCategory.other, 20),
-    ];
+    final occurrences = tasks
+        .where((task) => task.occursOn(today))
+        .map((task) => TodayTask(task: task, isDone: doneIds.contains(task.id)))
+        .toList();
+
+    occurrences.sort(_TaskOrdering.compare);
+    return occurrences;
   }
 
-  void toggle(int index) {
-    state = List.of(state)
-      ..[index] = state[index].copyWith(isDone: !state[index].isDone);
+  /// Выполнение/отмена через серверные RPC с идемпотентностью.
+  Future<void> toggle(int index) async {
+    final stateValue = state.value;
+    if (stateValue == null || index >= stateValue.length) {
+      return;
+    }
+    final entry = stateValue[index];
+    final date = DateTime.now();
+
+    if (entry.isDone) {
+      await ref.read(tasksRepositoryProvider).undo(entry.task.id, date);
+    } else {
+      await ref.read(tasksRepositoryProvider).complete(entry.task.id, date);
+    }
+
+    ref.invalidate(todayTasksProvider);
+  }
+}
+
+class _TaskOrdering {
+  static int compare(TodayTask a, TodayTask b) {
+    if (a.isDone != b.isDone) {
+      return a.isDone ? 1 : -1;
+    }
+    return a.task.title.compareTo(b.task.title);
   }
 }

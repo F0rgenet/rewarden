@@ -8,12 +8,15 @@ part of 'today_tasks_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Задачи, развёрнутые на сегодня, с признаком выполнения.
 
 @ProviderFor(TodayTasks)
 final todayTasksProvider = TodayTasksProvider._();
 
+/// Задачи, развёрнутые на сегодня, с признаком выполнения.
 final class TodayTasksProvider
-    extends $NotifierProvider<TodayTasks, List<TaskFixture>> {
+    extends $AsyncNotifierProvider<TodayTasks, List<TodayTask>> {
+  /// Задачи, развёрнутые на сегодня, с признаком выполнения.
   TodayTasksProvider._()
     : super(
         from: null,
@@ -31,29 +34,23 @@ final class TodayTasksProvider
   @$internal
   @override
   TodayTasks create() => TodayTasks();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<TaskFixture> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<List<TaskFixture>>(value),
-    );
-  }
 }
 
-String _$todayTasksHash() => r'33632de9c3b20ba958beccf4c8b937051522d196';
+String _$todayTasksHash() => r'136b646e77446ec3f18781cc91b6664ce4e68203';
 
-abstract class _$TodayTasks extends $Notifier<List<TaskFixture>> {
-  List<TaskFixture> build();
+/// Задачи, развёрнутые на сегодня, с признаком выполнения.
+
+abstract class _$TodayTasks extends $AsyncNotifier<List<TodayTask>> {
+  FutureOr<List<TodayTask>> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<List<TaskFixture>, List<TaskFixture>>;
+    final ref = this.ref as $Ref<AsyncValue<List<TodayTask>>, List<TodayTask>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<List<TaskFixture>, List<TaskFixture>>,
-              List<TaskFixture>,
+              AnyNotifier<AsyncValue<List<TodayTask>>, List<TodayTask>>,
+              AsyncValue<List<TodayTask>>,
               Object?,
               Object?
             >;

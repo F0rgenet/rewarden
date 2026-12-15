@@ -1,0 +1,62 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/network/supabase_client.dart';
+import '../domain/reward.dart';
+
+part 'rewards_repository.g.dart';
+
+@riverpod
+RewardsRepository rewardsRepository(Ref ref) {
+  return RewardsRepository(ref.watch(supabaseClientProvider));
+}
+
+class RewardsRepository {
+  const RewardsRepository(this._client);
+
+  final SupabaseClient _client;
+
+  SupabaseQueryBuilder get _rewards => _client.from('rewards');
+
+  Future<List<Reward>> fetchActive() async {
+    final rows = await _rewards
+        .select()
+        .eq('is_archived', false)
+        .order('created_at', ascending: true);
+    return rows.map(Reward.fromJson).toList();
+  }
+
+  Future<Reward> create({
+    required String title,
+    String? description,
+    required RewardCategory category,
+    required int priceCoins,
+  }) async {
+    final row = await _rewards
+        .insert({
+          'title': title,
+          if (description != null && description.isNotEmpty)
+            'description': description,
+          'category': category.name,
+          'price_coins': priceCoins,
+        })
+        .select()
+        .single();
+    return Reward.fromJson(row);
+  }
+
+  /// Архивирование вместо удаления: история покупок сохраняется.
+  Future<void> archive(String id) async {
+    await _rewards.update({'is_archived': true}).eq('id', id);
+  }
+
+  /// Возвращает новый баланс монет; кидает при нехватке средств.
+  Future<int> purchase(String rewardId) async {
+    final result = await _client.rpc(
+      'purchase_reward',
+      params: {'p_reward_id': rewardId, 'p_idempotency_key': const Uuid().v4()},
+    ) as Map<String, dynamic>;
+    return (result['coins_balance'] as num).toInt();
+  }
+}
