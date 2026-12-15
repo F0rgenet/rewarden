@@ -16,6 +16,8 @@ abstract final class AppTheme {
       error: AppColors.error,
     ),
     splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    highlightColor: const Color(0x0DFFFFFF),
     textTheme: AppTypography.textTheme,
   );
 }
