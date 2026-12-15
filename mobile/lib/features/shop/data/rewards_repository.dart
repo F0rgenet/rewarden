@@ -66,12 +66,26 @@ class RewardsRepository {
     return Reward.fromJson(row);
   }
 
-  /// Архивирование вместо удаления: история покупок сохраняется.
+  /// «Удаление» награды: архивируем строку — история покупок сохраняется,
+  /// картинка из Storage убирается (best effort, бакет пользователя).
+  Future<void> delete(String id, {String? imagePath}) async {
+    await _rewards.update({'is_archived': true}).eq('id', id);
+    if (imagePath != null && imagePath.isNotEmpty) {
+      try {
+        await _client.storage.from('reward-images').remove([imagePath]);
+      } catch (_) {
+        // осиротевший файл не мешает — политика Storage разрешает юзеру
+        // удалить его позже, а карточка уже скрыта из магазина
+      }
+    }
+  }
+
+  /// Возвращает новый баланс монет; кидает при нехватке средств.
+  /// Архивирование вместо жёсткого удаления: история покупок сохраняется.
   Future<void> archive(String id) async {
     await _rewards.update({'is_archived': true}).eq('id', id);
   }
 
-  /// Возвращает новый баланс монет; кидает при нехватке средств.
   Future<int> purchase(String rewardId) async {
     final result = await _client.rpc(
       'purchase_reward',

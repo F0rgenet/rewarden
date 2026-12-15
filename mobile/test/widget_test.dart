@@ -86,6 +86,9 @@ class FakeRewardsRepository implements RewardsRepository {
 
   @override
   Future<String?> signedUrl(Reward reward) => Future.value(null);
+
+  @override
+  Future<void> delete(String id, {String? imagePath}) async {}
 }
 
 Widget _scope({required Widget child, required List<Reward> rewards}) {

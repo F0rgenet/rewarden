@@ -55,111 +55,179 @@ class RewardCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final category = reward.categoryOrDefault;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    category.accent.withValues(alpha: 0.3),
-                    category.accentDeep,
-                  ],
+    return InkWell(
+      onLongPress: () => _confirmDelete(context, ref),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      category.accent.withValues(alpha: 0.3),
+                      category.accentDeep,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: reward.imageUrl != null
-                  ? Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          child: Opacity(
-                            opacity: 0.9,
-                            child: Image.asset(
-                              'assets/images/reward_card_bg.jpg',
-                              fit: BoxFit.cover,
+                child: reward.imageUrl != null
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            child: Opacity(
+                              opacity: 0.9,
+                              child: Image.asset(
+                                'assets/images/reward_card_bg.jpg',
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          child: Image.network(
-                            reward.imageUrl!,
-                            fit: BoxFit.contain,
-                            filterQuality: FilterQuality.medium,
-                            loadingBuilder: (context, child, progress) =>
-                                progress == null
-                                ? child
-                                : const Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: AppColors.gold,
+                          Padding(
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            child: Image.network(
+                              reward.imageUrl!,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.medium,
+                              loadingBuilder: (context, child, progress) =>
+                                  progress == null
+                                  ? child
+                                  : const Center(
+                                      child: SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: AppColors.gold,
+                                        ),
                                       ),
                                     ),
-                                  ),
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Icon(category.icon, size: 56, color: category.accent),
-                        Positioned(
-                          top: AppSpacing.sm,
-                          right: AppSpacing.sm,
-                          child: Icon(
-                            Icons.star_rounded,
-                            size: 14,
-                            color: AppColors.gold.withValues(alpha: 0.8),
+                        ],
+                      )
+                    : Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(category.icon, size: 56, color: category.accent),
+                          Positioned(
+                            top: AppSpacing.sm,
+                            right: AppSpacing.sm,
+                            child: Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: AppColors.gold.withValues(alpha: 0.8),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: Text(
+                reward.title,
+                style: AppTypography.cardTitle.copyWith(fontSize: 14),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: Row(
+                children: [
+                  const CoinIcon(size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${reward.priceCoins}',
+                    style: AppTypography.cardValue.copyWith(fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (showBuyAction) _BuyButton(reward: reward),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Удалить награду?', style: AppTypography.stubTitle),
+        content: Text(
+          '«${reward.title}» исчезнет из магазина.\nИстория покупок сохранится.',
+          style: AppTypography.stubCaption,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(
+              'Отмена',
+              style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: Text(
-              reward.title,
-              style: AppTypography.cardTitle.copyWith(fontSize: 14),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              'Удалить',
+              style: TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: Row(
-              children: [
-                const CoinIcon(size: 16),
-                const SizedBox(width: 4),
-                Text(
-                  '${reward.priceCoins}',
-                  style: AppTypography.cardValue.copyWith(fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (showBuyAction) _BuyButton(reward: reward),
         ],
       ),
     );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(rewardsRepositoryProvider)
+          .delete(reward.id, imagePath: reward.imagePath);
+      ref.invalidate(rewardsProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.successDeep,
+          content: Text(
+            'Награда «${reward.title}» удалена',
+            style: AppTypography.fieldValue,
+          ),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(
+            'Не удалось удалить награду',
+            style: AppTypography.fieldValue,
+          ),
+        ),
+      );
+    }
   }
 }
 
