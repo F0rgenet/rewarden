@@ -1,6 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/utils/app_messenger.dart';
+import '../../../stats/presentation/controllers/stats_controller.dart';
+import '../../../wallet/presentation/controllers/wallet_controller.dart';
 import '../../data/tasks_repository.dart';
 import '../../domain/task.dart';
 
@@ -42,6 +44,10 @@ class TodayTasks extends _$TodayTasks {
         await ref.read(tasksRepositoryProvider).complete(entry.task.id, date);
       }
       ref.invalidateSelf();
+      ref.invalidate(walletProvider);
+      ref.invalidate(streakProvider);
+      ref.invalidate(statsProvider);
+      ref.invalidate(operationsProvider);
     } catch (error) {
       final text = error.toString().toLowerCase();
       if (text.contains('insufficient')) {

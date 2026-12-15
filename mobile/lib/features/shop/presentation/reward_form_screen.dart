@@ -3,18 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/supabase_client.dart';
+import '../../../core/utils/app_messenger.dart';
+import 'widgets/reward_card.dart' show RewardCategoryView;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_text_field.dart';
-
+import '../../../shared/widgets/coin_icon.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/screen_scaffold.dart';
 import 'controllers/rewards_controller.dart';
 import '../data/rewards_repository.dart';
 import '../domain/reward.dart';
-import 'widgets/reward_card.dart';
 
 class RewardFormScreen extends ConsumerStatefulWidget {
   const RewardFormScreen({super.key});
@@ -78,6 +79,9 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
         _created = created;
         _saving = false;
       });
+      // Карточка создана — сразу запускаем генерацию картинки:
+      // превью внизу формы показывает загрузку и обновляется само.
+      await _generate();
     } catch (error) {
       setState(() {
         _error = 'Не удалось сохранить награду — проверь соединение';
@@ -113,10 +117,11 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
         _generating = false;
       });
     } catch (error) {
-      setState(() {
-        _generateError = 'Не получилось сгенерировать — попробуй ещё раз';
-        _generating = false;
-      });
+      showAppSnackBar(
+        'Не получилось сгенерировать — попробуй ещё раз',
+        error: true,
+      );
+      setState(() => _generating = false);
     }
   }
 
@@ -135,13 +140,6 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text(
-                'Картинка для награды будет сгенерирована автоматически',
-                style: AppTypography.caption,
-              ),
-            ),
             AppTextField(
               label: 'Название награды',
               hint: 'Наушники',
@@ -201,78 +199,47 @@ class _RewardFormScreenState extends ConsumerState<RewardFormScreen> {
               ),
             ],
             const SizedBox(height: AppSpacing.xl),
-            // Превью карточки как она появится в магазине
+            // Превью карточки: после создания показывает загрузку генерации,
+            // затем — готовую картинку на градиентном фоне
             _CardPreview(
               title: _titleController.text.trim().isEmpty
                   ? 'Название'
                   : _titleController.text.trim(),
               price: _price,
               category: _category,
+              imageUrl: _imageUrl,
+              isLoading: _created != null && _generating,
             ),
+            if (_generateError != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _generateError!,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.error,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: _generate,
+                    child: const Text('Повторить', style: AppTypography.link),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
-            if (_created != null)
-              _buildGenerationSection()
-            else
+            if (_created == null)
               PrimaryButton(
                 label: _saving ? 'Сохраняем…' : 'Добавить награду',
                 onPressed: _save,
-              ),
+              )
+            else
+              PrimaryButton(label: 'Готово', onPressed: _done),
             const SizedBox(height: AppSpacing.xxl),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildGenerationSection() {
-    final reward = _created!.copyWith(imageUrl: _imageUrl);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Text(
-            'Награда создана!',
-            style: AppTypography.screenTitle.copyWith(fontSize: 20),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        SizedBox(height: 260, child: RewardCard(reward: reward)),
-        const SizedBox(height: AppSpacing.lg),
-        if (_generateError != null) ...[
-          Center(
-            child: Text(
-              _generateError!,
-              style: AppTypography.caption.copyWith(color: AppColors.error),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (_generating)
-          const Center(
-            child: Column(
-              children: [
-                CircularProgressIndicator(color: AppColors.secondary),
-                SizedBox(height: AppSpacing.md),
-                Text(
-                  'Рисуем награду…\nОбычно это занимает до минуты',
-                  style: AppTypography.caption,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          )
-        else ...[
-          PrimaryButton(
-            label: _imageUrl == null
-                ? 'Сгенерировать картинку'
-                : 'Сгенерировать заново',
-            onPressed: _generate,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          PrimaryButton(label: 'Готово', onPressed: _done),
-        ],
-      ],
     );
   }
 }
@@ -375,24 +342,79 @@ class _CardPreview extends StatelessWidget {
     required this.title,
     required this.price,
     required this.category,
+    required this.imageUrl,
+    required this.isLoading,
   });
 
   final String title;
   final int price;
   final RewardCategory category;
+  final String? imageUrl;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 260,
-      child: RewardCard(
-        showBuyAction: false,
-        reward: Reward(
-          id: 'preview',
-          title: title,
-          category: category,
-          priceCoins: price,
-        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: Image.asset(
+              'assets/images/reward_card_bg.jpg',
+              fit: BoxFit.cover,
+              opacity: const AlwaysStoppedAnimation(0.9),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Center(
+              child: isLoading
+                  ? const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(color: AppColors.gold),
+                        SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Рисуем награду…\nОбычно это занимает до минуты',
+                          style: AppTypography.caption,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    )
+                  : imageUrl != null
+                  ? Image.network(
+                      imageUrl!,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                    )
+                  : Icon(category.icon, size: 56, color: category.accent),
+            ),
+          ),
+          Positioned(
+            left: AppSpacing.md,
+            bottom: AppSpacing.sm,
+            child: Text(
+              title,
+              style: AppTypography.cardTitle.copyWith(fontSize: 15),
+            ),
+          ),
+          Positioned(
+            left: AppSpacing.md,
+            bottom: AppSpacing.sm + 20,
+            child: Row(
+              children: [
+                const CoinIcon(size: 14),
+                const SizedBox(width: 4),
+                Text(
+                  '$price',
+                  style: AppTypography.cardValue.copyWith(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
