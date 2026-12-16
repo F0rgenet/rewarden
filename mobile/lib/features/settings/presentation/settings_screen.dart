@@ -14,6 +14,7 @@ import '../../../shared/widgets/screen_scaffold.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/profile_repository.dart';
 import 'controllers/profile_controller.dart';
+import 'widgets/agent_keys_section.dart';
 import 'widgets/setting_row.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -102,6 +103,8 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.xl),
+            AgentKeysSection(),
             const SizedBox(height: AppSpacing.md),
             _RowsContainer(
               children: [

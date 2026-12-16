@@ -27,17 +27,25 @@ class TaskTile extends StatelessWidget {
       onTap: onOpen,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.narrow,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sm,
+          AppSpacing.xs,
+          AppSpacing.lg,
+          AppSpacing.xs,
         ),
         child: Row(
           children: [
+            // Расширенная зона клика (48x48 px) вокруг чекбокса
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: onToggle,
-              child: _TaskCheckbox(isDone: entry.isDone),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(child: _TaskCheckbox(isDone: entry.isDone)),
+              ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.xs),
             Expanded(child: Text(task.title, style: AppTypography.cardTitle)),
             const SizedBox(width: AppSpacing.md),
             Text('+${task.rewardCoins}', style: AppTypography.reward),
