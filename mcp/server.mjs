@@ -16,6 +16,11 @@ const URL_BASE = (process.env.REWARDEN_URL ?? '').replace(/\/$/, '');
 const ANON_KEY =
   process.env.REWARDEN_PUBLISHABLE_KEY ?? 'sb_publishable_WodKs_5_2sxMfKHhA303Kg_RQ4OOjVI';
 const AGENT_KEY = process.env.REWARDEN_AGENT_KEY ?? '';
+// JWT-заголовок для вызова Edge Functions: шлюз verify_jwt принимает
+// любой валидный JWT проекта, включая legacy anon-ключ.
+const PROJECT_JWT =
+  process.env.REWARDEN_PROJECT_JWT ??
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im16amhhYW56c2lqb3dzZWlsb29jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTk5MjYsImV4cCI6MjExMjkzNTkyNn0.el1lhFhUdLvEScSLwTOD_RcMDw4Yq2lfNGM3iNJSrdQ';
 
 if (!URL_BASE || !AGENT_KEY) {
   console.error(
@@ -81,18 +86,40 @@ async function getSession() {
     }
   }
   if (!cacheValid(session)) {
-    const response = await fetch(URL_BASE + '/functions/v1/agent-auth', {
+    // Обмен ключа агента на email+password через agent-auth
+    const exchange = await fetch(URL_BASE + '/functions/v1/agent-auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ agent_key: AGENT_KEY }),
     });
-    const payload = await response.json();
-    if (!response.ok) {
+    const credentials = await exchange.json();
+    if (!exchange.ok) {
       throw new Error(
-        payload?.error ?? 'agent-auth failed — проверь ключ агента в настройках Rewarden',
+        credentials?.error ??
+          'agent-auth failed — проверь ключ агента в настройках Rewarden',
       );
     }
-    session = payload;
+
+    // Стандартный password grant — та же сессия, что у приложения
+    const grant = await fetch(URL_BASE + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: ANON_KEY },
+      body: JSON.stringify({
+        email: credentials.email,
+        password: credentials.password,
+      }),
+    });
+    const grantData = await grant.json();
+    if (!grant.ok || !grantData.access_token) {
+      throw new Error(
+        grantData?.error_description ?? grantData?.msg ?? 'password grant failed',
+      );
+    }
+    session = {
+      access_token: grantData.access_token,
+      refresh_token: grantData.refresh_token,
+      expires_at: Math.floor(Date.now() / 1000) + (grantData.expires_in ?? 3600),
+    };
     writeFileSync(CACHE_FILE, JSON.stringify(session));
   }
   return session.access_token;

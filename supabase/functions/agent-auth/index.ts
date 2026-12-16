@@ -1,7 +1,7 @@
 // Edge Function: обмен ключа агента на JWT юзера.
-// POST { "agent_key": "rwagd_..." } -> { access_token, expires_at, profile }
-// Возвращает настоящую сессию юзера: агент действует от его имени,
-// RLS и RPC-экономика применяются как в приложении.
+// POST { "agent_key": "rwagd_..." } -> { access_token, refresh_token, expires_at, user_id }
+// Минтит сессию юзера через admin generateLink + verifyOtp (как приложение):
+// агент действует от имени владельца ключа, RLS и RPC-экономика те же.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -40,56 +40,47 @@ Deno.serve(async (request) => {
 
   const { agent_key: agentKey } = await request.json();
   if (!agentKey || typeof agentKey !== 'string' || !agentKey.startsWith('rwagd_')) {
-    return new Response(
-      JSON.stringify({ error: 'agent_key is required' }),
-      { status: 400, ...cors },
-    );
+    return new Response(JSON.stringify({ error: 'agent_key is required' }), {
+      status: 400,
+      ...cors,
+    });
   }
 
   const keyHash = await sha256Hex(agentKey);
-  const { data: token, error } = await supabase
+  const { data: token, error: lookupError } = await supabase
     .from('agent_tokens')
-    .select('id, user_id, revoked')
+    .select('id, user_id, revoked, agent_email, agent_password')
     .eq('key_hash', keyHash)
     .single();
 
-  if (error || !token || token.revoked) {
+  if (lookupError || !token || token.revoked) {
     return new Response(JSON.stringify({ error: 'Invalid agent key' }), {
       status: 401,
       ...cors,
     });
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('id', token.user_id)
-    .single();
-  if (!profile) {
-    return new Response(JSON.stringify({ error: 'User not found' }), {
-      status: 401,
-      ...cors,
-    });
-  }
-
+  // Минтим magic-link и сразу верифицируем — GoTrue отдаёт сессию юзера
   const { data: link, error: linkError } = await supabase.auth.admin.generateLink({
     type: 'magiclink',
-    email: (await supabase.auth.admin.getUserById(token.user_id)).data.user
-      ?.email ?? '',
+    email: token.agent_email,
   });
-  if (linkError || !link?.properties?.email_otp) {
+  const otp = link?.properties?.email_otp;
+  if (linkError || !otp) {
+    console.error('generate_link failed:', linkError?.message);
     return new Response(JSON.stringify({ error: 'Failed to mint session' }), {
       status: 500,
       ...cors,
     });
   }
 
-  const { data: session, error: otpError } = await supabase.auth.admin.verifyOtp({
+  const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
     type: 'magiclink',
-    email: link.user.email,
-    token: link.properties.email_otp,
+    email: token.agent_email,
+    token: otp,
   });
-  if (otpError || !session?.session) {
+  if (verifyError || !verifyData?.session) {
+    console.error('verify failed:', verifyError?.message);
     return new Response(JSON.stringify({ error: 'Failed to verify session' }), {
       status: 500,
       ...cors,
@@ -103,9 +94,9 @@ Deno.serve(async (request) => {
 
   return new Response(
     JSON.stringify({
-      access_token: session.session.access_token,
-      refresh_token: session.session.refresh_token,
-      expires_at: session.session.expires_at,
+      access_token: verifyData.session.access_token,
+      refresh_token: verifyData.session.refresh_token,
+      expires_at: verifyData.session.expires_at,
       user_id: token.user_id,
     }),
     cors,
