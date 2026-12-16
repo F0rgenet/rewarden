@@ -1,0 +1,22 @@
+{
+  "name": "rewarden-mcp",
+  "version": "1.0.0",
+  "description": "Rewarden MCP server — lets AI agents manage tasks, rewards and wallet of a Rewarden user via a personal agent key.",
+  "type": "module",
+  "bin": {
+    "rewarden-mcp": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "rewarden",
+    "supabase"
+  ],
+  "license": "MIT"
+}

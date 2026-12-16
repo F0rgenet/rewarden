@@ -192,13 +192,14 @@ class _KeySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // npx сам скачает MCP-сервер — юзеру не нужен исходный проект
     final mcpConfig = JsonEncoder.withIndent('  ').convert({
       'mcpServers': {
         'rewarden': {
-          'command': 'node',
-          'args': ['<путь>/mcp/server.mjs'],
+          'command': 'npx',
+          'args': ['-y', 'rewarden-mcp@latest'],
           'env': {
-            'REWARDEN_URL': '<URL проекта Supabase>',
+            'REWARDEN_URL': 'https://mzjhaanzsijowseilooc.supabase.co',
             'REWARDEN_AGENT_KEY': rawKey,
           },
         },
